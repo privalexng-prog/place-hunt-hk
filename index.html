@@ -1,0 +1,2356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Places Hunt — Hong Kong GPS + AI Verified</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Fredoka', 'sans-serif'],
+          },
+          colors: {
+            tealbrand: {
+              50: '#F0FDFA',
+              100: '#CCFBF1',
+              200: '#99F6E4',
+              400: '#2DD4BF',
+              500: '#14B8A6',
+              600: '#0D9488',
+              700: '#0F766E',
+              800: '#115E59',
+              900: '#134E4A',
+            },
+            coral: {
+              50: '#FFF5F3',
+              100: '#FFE4DF',
+              200: '#FFC9BF',
+              400: '#FF8573',
+              500: '#F96A56',
+              600: '#E54D38',
+            },
+            navy: {
+              800: '#1E293B',
+              900: '#0F172A',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom tactile game styling & animations */
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      background: radial-gradient(circle at top left, #E6F8F5 0%, #D4EFEA 45%, #C7E6E2 100%);
+      font-family: 'Inter', sans-serif;
+      color: #0F172A;
+      overflow-x: hidden;
+    }
+    .font-game {
+      font-family: 'Fredoka', sans-serif;
+    }
+    .game-btn {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+    }
+    .game-btn:active:not(:disabled) {
+      transform: translateY(2px) scale(0.98);
+    }
+    .pin-bounce {
+      animation: pinFloat 2.4s ease-in-out infinite;
+    }
+    @keyframes pinFloat {
+      0%, 100% { transform: translate(-50%, -100%) translateY(0px); }
+      50% { transform: translate(-50%, -100%) translateY(-5px); }
+    }
+    .radar-pulse {
+      animation: radarPing 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+    @keyframes radarPing {
+      0% { transform: translate(-50%, -50%) scale(0.65); opacity: 0.75; }
+      80%, 100% { transform: translate(-50%, -50%) scale(1.7); opacity: 0; }
+    }
+    .scan-line {
+      animation: scanSweep 1.6s linear infinite;
+    }
+    @keyframes scanSweep {
+      0% { top: 6%; }
+      50% { top: 88%; }
+      100% { top: 6%; }
+    }
+    .confetti-piece {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 9999;
+      animation: confettiFall 2.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg) scale(1); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg) scale(0.5); opacity: 0; }
+    }
+    /* Hide scrollbar while keeping scroll */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center sm:p-4">
+
+  <!-- Main App Shell: Fullscreen on mobile, sleek handheld game frame on desktop -->
+  <div id="app-shell" class="w-full max-w-md sm:max-w-lg bg-[#F5FBF9] sm:rounded-[34px] sm:border-[5px] sm:border-navy-900 sm:shadow-2xl flex flex-col h-screen sm:h-[860px] max-h-screen overflow-hidden relative">
+
+    <!-- Top Header Bar (Profile + Streak + Mission Strip) -->
+    <header class="bg-white border-b-2 border-tealbrand-100 px-3.5 pt-3 pb-2.5 z-20 shrink-0 shadow-sm">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Brand Logo + Mascot -->
+        <button onclick="openIntroModal()" class="flex items-center gap-2 text-left group">
+          <div class="w-10 h-10 rounded-2xl bg-coral-500 border-2 border-navy-900 flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
+            <!-- Mini Pin Mascot SVG -->
+            <svg viewBox="0 0 64 64" class="w-9 h-9">
+              <path d="M32 10 C20 10 13 19 13 30 C13 42 32 56 32 56 C32 56 51 42 51 30 C51 19 44 10 32 10 Z" fill="#14B8A6" stroke="#0F172A" stroke-width="3.2"/>
+              <path d="M21 44 C26 50 32 56 32 56 C32 56 38 50 43 44 C38 42 26 42 21 44 Z" fill="#F96A56"/>
+              <ellipse cx="32" cy="12" rx="14" ry="4" fill="#E6D29C" stroke="#0F172A" stroke-width="2.5"/>
+              <path d="M22 12 C22 6 42 6 42 12" fill="#E6D29C" stroke="#0F172A" stroke-width="2.5"/>
+              <circle cx="32" cy="10" r="3" fill="#F96A56" stroke="#0F172A" stroke-width="1.5"/>
+              <circle cx="25" cy="29" r="2.5" fill="#0F172A"/>
+              <circle cx="39" cy="29" r="2.5" fill="#0F172A"/>
+              <path d="M29 33 Q32 36 35 33" fill="none" stroke="#0F172A" stroke-width="2.3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-game font-bold text-lg tracking-tight text-navy-900 leading-none">PLACES HUNT</span>
+              <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded-md bg-tealbrand-100 text-tealbrand-800">HK</span>
+            </div>
+            <p class="text-[11px] font-medium text-slate-500 leading-tight mt-0.5">GPS + AI Verified</p>
+          </div>
+        </button>
+
+        <!-- Right Controls: Sound Toggle + Profile Pill -->
+        <div class="flex items-center gap-1.5">
+          <button id="sound-btn" onclick="toggleSound()" title="Toggle Sound" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 flex items-center justify-center text-navy-900 text-sm">
+            🔊
+          </button>
+          <button onclick="openProfileModal()" class="flex items-center gap-2 bg-tealbrand-50 hover:bg-tealbrand-100 border-2 border-tealbrand-600/30 rounded-2xl px-2.5 py-1.5 game-btn">
+            <div class="relative">
+              <span id="header-avatar" class="w-7 h-7 rounded-xl bg-tealbrand-600 text-white flex items-center justify-center text-sm font-bold shadow-inner">🧭</span>
+              <span id="header-div-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 border border-white absolute -bottom-0.5 -right-0.5"></span>
+            </div>
+            <div class="text-left leading-none">
+              <div class="flex items-center gap-1">
+                <span id="header-pts" class="font-extrabold text-xs text-navy-900">14 pts</span>
+                <span class="text-[11px] font-bold text-coral-600">🔥<span id="header-streak">4</span></span>
+              </div>
+              <span id="header-level" class="text-[10px] font-semibold text-tealbrand-700">Lv.2 Walker</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Daily Mission & Co-Hunt Status Strip -->
+      <div class="mt-2 flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 text-[11px]">
+        <div class="flex items-center gap-1.5 truncate">
+          <span class="text-amber-600 font-bold">🎯 Mission:</span>
+          <span id="mission-text" class="font-semibold text-navy-800 truncate">Verify 2 place types today (1/2)</span>
+        </div>
+        <span id="mission-badge" class="shrink-0 font-extrabold text-[10px] px-2 py-0.5 rounded-full bg-amber-200 text-amber-900">+3 League XP</span>
+      </div>
+    </header>
+
+    <!-- Main Dynamic Content Viewport -->
+    <main id="main-viewport" class="flex-1 overflow-y-auto no-scrollbar relative">
+      <!-- Views are rendered dynamically by JS -->
+    </main>
+
+    <!-- Five Bottom Navigation Tabs (Matches Page 12 of Design Doc) -->
+    <nav class="bg-white border-t-2 border-tealbrand-100 px-2 pt-1.5 pb-2.5 shrink-0 z-20 shadow-[0_-4px_12px_rgba(15,23,42,0.05)]">
+      <div class="grid grid-cols-5 items-end gap-1">
+        <!-- Tab 1: Map -->
+        <button onclick="switchTab('map')" id="nav-map" class="nav-tab flex flex-col items-center justify-center py-1 rounded-2xl text-tealbrand-700 font-bold">
+          <span class="text-xl leading-none">🗺️</span>
+          <span class="text-[11px] mt-1">Map</span>
+        </button>
+
+        <!-- Tab 2: Nearby -->
+        <button onclick="switchTab('nearby')" id="nav-nearby" class="nav-tab flex flex-col items-center justify-center py-1 rounded-2xl text-slate-500 font-semibold">
+          <span class="text-xl leading-none">📍</span>
+          <span class="text-[11px] mt-1">Nearby</span>
+        </button>
+
+        <!-- Tab 3: Check In (Prominent Centre Coral Button) -->
+        <div class="flex flex-col items-center justify-center -mt-5">
+          <button onclick="switchTab('checkin')" id="nav-checkin" class="game-btn w-14 h-14 rounded-2xl bg-coral-500 hover:bg-coral-600 text-white border-[3px] border-navy-900 shadow-lg flex flex-col items-center justify-center relative">
+            <span class="text-2xl leading-none">📷</span>
+            <span id="checkin-ready-dot" class="hidden w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-white absolute -top-1 -right-1 animate-bounce"></span>
+          </button>
+          <span class="text-[11px] font-extrabold text-coral-600 mt-1">Check In</span>
+        </div>
+
+        <!-- Tab 4: PlaceDex -->
+        <button onclick="switchTab('placedex')" id="nav-placedex" class="nav-tab flex flex-col items-center justify-center py-1 rounded-2xl text-slate-500 font-semibold">
+          <span class="text-xl leading-none">📖</span>
+          <span class="text-[11px] mt-1">PlaceDex</span>
+        </button>
+
+        <!-- Tab 5: Ranks -->
+        <button onclick="switchTab('ranks')" id="nav-ranks" class="nav-tab flex flex-col items-center justify-center py-1 rounded-2xl text-slate-500 font-semibold">
+          <span class="text-xl leading-none">🏆</span>
+          <span class="text-[11px] mt-1">Ranks</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Place Detail Bottom Sheet Modal -->
+    <div id="place-modal" class="hidden absolute inset-0 bg-navy-900/60 backdrop-blur-[2px] z-40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div id="place-modal-content" class="bg-white w-full rounded-t-[30px] sm:rounded-[28px] border-t-4 sm:border-4 border-navy-900 p-4 pb-6 max-h-[90%] overflow-y-auto shadow-2xl">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+    <!-- General Utility Modal (Profile, Intro, Compare PlaceDex, Add Custom Type/Place) -->
+    <div id="utility-modal" class="hidden absolute inset-0 bg-navy-900/60 backdrop-blur-[2px] z-50 flex items-center justify-center p-3">
+      <div id="utility-modal-content" class="bg-white w-full rounded-[28px] border-4 border-navy-900 p-4 max-h-[88%] overflow-y-auto shadow-2xl">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+    <!-- Non-blocking Toast Banner -->
+    <div id="toast-container" class="pointer-events-none absolute top-24 left-1/2 -translate-x-1/2 z-50 w-[90%] flex flex-col items-center gap-2"></div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. AUDIO SYNTHESIS (Clean Web Audio API chimes, no external URLs)
+    // =========================================================================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playTone(type) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        if (type === 'tap') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(540, now);
+          osc.frequency.exponentialRampToValueAtTime(760, now + 0.06);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.07);
+        } else if (type === 'step') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(420, now + 0.08);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.09);
+        } else if (type === 'shutter') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.exponentialRampToValueAtTime(220, now + 0.12);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.13);
+        } else if (type === 'success') {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+            gain.gain.setValueAtTime(0.14, now + idx * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.28);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.09); osc.stop(now + idx * 0.09 + 0.3);
+          });
+        } else if (type === 'pending') {
+          const notes = [440, 554.37];
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+            gain.gain.setValueAtTime(0.12, now + idx * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.25);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.14); osc.stop(now + idx * 0.14 + 0.26);
+          });
+        } else if (type === 'error') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.linearRampToValueAtTime(140, now + 0.25);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.26);
+        }
+      } catch (e) { /* Ignore audio context restrictions */ }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-btn').textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) playTone('tap');
+    }
+
+    // =========================================================================
+    // 2. GAME DATA & HONG KONG PLACES DATABASE (Matches Pages 5, 6, 7, 13)
+    // =========================================================================
+    const RARITY_CONFIG = {
+      Common:    { label: 'Common',    pts: 1,  bg: 'bg-slate-100',   text: 'text-slate-700',   border: 'border-slate-300',   pinHex: '#0D9488' },
+      Uncommon:  { label: 'Uncommon',  pts: 2,  bg: 'bg-emerald-100', text: 'text-emerald-800', border: 'border-emerald-300', pinHex: '#059669' },
+      Rare:      { label: 'Rare',      pts: 3,  bg: 'bg-sky-100',     text: 'text-sky-800',     border: 'border-sky-300',     pinHex: '#0284C7' },
+      Epic:      { label: 'Epic',      pts: 5,  bg: 'bg-amber-100',   text: 'text-amber-900',   border: 'border-amber-400',   pinHex: '#D97706' },
+      Legendary: { label: 'Legendary', pts: 10, bg: 'bg-coral-100',   text: 'text-coral-600',   border: 'border-coral-400',   pinHex: '#F96A56' },
+    };
+
+    const PLACE_TYPES = {
+      station:  { id: 'station',  name: 'MTR Station', icon: '🚇', color: '#E11D48', prompt: 'Station name sign & MTR logo', checks: ['OCR Sign', 'MTR Logo'] },
+      pier:     { id: 'pier',     name: 'Ferry Pier',  icon: '⛴️', color: '#0284C7', prompt: 'Pier archway sign & ferry facade', checks: ['OCR Sign', 'Similarity'] },
+      street:   { id: 'street',   name: 'Street',      icon: '🪧', color: '#0D9488', prompt: 'Hong Kong street name plaque', checks: ['OCR Exact'] },
+      temple:   { id: 'temple',   name: 'Temple',      icon: '🏮', color: '#D97706', prompt: 'Temple entrance plaque & roof', checks: ['OCR Sign', 'Similarity'] },
+      market:   { id: 'market',   name: 'Market',      icon: '🏮', color: '#EA580C', prompt: 'Market archway or street stalls', checks: ['Label', 'Similarity'] },
+      park:     { id: 'park',     name: 'Park',        icon: '🌳', color: '#16A34A', prompt: 'Park entrance sign or main statue', checks: ['OCR Sign', 'Label'] },
+      mountain: { id: 'mountain', name: 'Mountain',    icon: '⛰️', color: '#7C3AED', prompt: 'Summit marker / trig pillar + skyline', checks: ['OCR Marker', 'Skyline Match'] },
+      bridge:   { id: 'bridge',   name: 'Bridge',      icon: '🌉', color: '#2563EB', prompt: 'Bridge towers or viewpoint sign', checks: ['Similarity', 'Label'] },
+      beach:    { id: 'beach',    name: 'Beach',       icon: '🏖️', color: '#0891B2', prompt: 'Beach flag sign & shoreline view', checks: ['OCR Sign', 'Similarity'] },
+      school:   { id: 'school',   name: 'School',      icon: '🏫', color: '#4F46E5', prompt: 'School name sign (public street only)', checks: ['OCR Sign', 'Safety Rule'] },
+    };
+
+    // Starter list of Hong Kong places across districts (Page 7)
+    let PLACES = [
+      {
+        id: 'central-mtr',
+        name: 'Central MTR Station',
+        type: 'station',
+        district: 'Central & Western',
+        x: 47, y: 63,
+        lat: 22.2819, lng: 114.1585,
+        radius: 90,
+        rarity: 'Common',
+        points: 1,
+        prompt: 'Photograph the red Central Station (中環) wall sign & MTR logo.',
+        fact: 'Opened in 1980, Central Station links the Tsuen Wan, Island, Tung Chung, and Airport Express lines.',
+        svgKey: 'station',
+        caught: true,
+        caughtDate: '2026-12-09',
+        caughtScore: 97,
+        pending: false,
+        firstVisitor: false
+      },
+      {
+        id: 'tst-pier',
+        name: 'Tsim Sha Tsui Star Ferry Pier',
+        type: 'pier',
+        district: 'Yau Tsim Mong',
+        x: 52, y: 54,
+        lat: 22.2935, lng: 114.1687,
+        radius: 100,
+        rarity: 'Uncommon',
+        points: 2,
+        prompt: 'Frame the green-and-white Star Ferry Pier facade & harbour.',
+        fact: 'Star Ferry vessels have crossed Victoria Harbour between Kowloon and Hong Kong Island since 1888.',
+        svgKey: 'pier',
+        caught: true,
+        caughtDate: '2026-12-10',
+        caughtScore: 95,
+        pending: false,
+        firstVisitor: false
+      },
+      {
+        id: 'temple-street',
+        name: 'Temple Street (Yau Ma Tei)',
+        type: 'street',
+        district: 'Yau Tsim Mong',
+        x: 52, y: 46,
+        lat: 22.3075, lng: 114.1698,
+        radius: 85,
+        rarity: 'Common',
+        points: 1,
+        prompt: 'Capture the T-shaped Temple Street (廟街) road sign.',
+        fact: 'Named after the Tin Hau Temple at its centre, Temple Street transforms into a vibrant night bazaar every evening.',
+        svgKey: 'street',
+        caught: true,
+        caughtDate: '2026-12-11',
+        caughtScore: 99,
+        pending: false,
+        firstVisitor: false
+      },
+      {
+        id: 'man-mo-temple',
+        name: 'Man Mo Temple (Hollywood Rd)',
+        type: 'temple',
+        district: 'Central & Western',
+        x: 43, y: 62,
+        lat: 22.2839, lng: 114.1501,
+        radius: 80,
+        rarity: 'Rare',
+        points: 3,
+        prompt: 'Photograph the historic green-brick entrance & brass plaques.',
+        fact: 'Built in 1847, Man Mo Temple honours the Gods of Literature (Man) and Martial Arts (Mo).',
+        svgKey: 'temple',
+        caught: false,
+        pending: false,
+        firstVisitor: false
+      },
+      {
+        id: 'victoria-peak',
+        name: 'Victoria Peak (Lugard Lookout)',
+        type: 'mountain',
+        district: 'Central & Western',
+        x: 40, y: 69,
+        lat: 22.2759, lng: 114.1455,
+        radius: 140,
+        rarity: 'Epic',
+        points: 5,
+        prompt: 'Capture the Peak lookout sign with Victoria Harbour below.',
+        fact: 'At 552m, Victoria Peak is the highest hill on Hong Kong Island, offering sweeping 360-degree skyline views.',
+        svgKey: 'peak',
+        caught: false,
+        pending: false,
+        firstVisitor: false
+      },
+      {
+        id: 'victoria-park',
+        name: 'Victoria Park (Causeway Bay)',
+        type: 'park',
+        district: 'Wan Chai',
+        x: 61, y: 64,
+        lat: 22.2824, lng: 114.1887,
+        radius: 120,
+        rarity: 'Common',
+        points: 1,
+        prompt: 'Photograph the main Causeway Bay entrance sign or statue.',
+        fact: 'Opened in 1957 on reclaimed land, Victoria Park is the largest public park on Hong Kong Island.',
+        svgKey: 'park',
+        caught: false,
+        pending: false,
+        firstVisitor: false
+      },
+      {
+        id: 'wong-tai-sin',
+        name: 'Sik Sik Yuen Wong Tai Sin Temple',
+        type: 'temple',
+        district: 'Wong Tai Sin',
+        x: 62, y: 37,
+        lat: 22.3426, lng: 114.1936,
+        radius: 100,
+        rarity: 'Rare',
+        points: 3,
+        prompt: 'Frame the ornate red-and-gold entrance archway.',
+        fact: 'Famous for Kau Cim fortune-telling sticks and architecture blending Taoism, Buddhism, and Confucianism.',
+        svgKey: 'temple',
+        caught: false,
+        pending: false,
+        firstVisitor: false
+      },
+      {
+        id: 'lion-rock',
+        name: 'Lion Rock Summit',
+        type: 'mountain',
+        district: 'Wong Tai Sin',
+        x: 56, y: 31,
+        lat: 22.3519, lng: 114.1869,
+        radius: 150,
+        rarity: 'Legendary',
+        points: 10,
+        prompt: 'Summit trig pillar + the Lion Rock cliff ridge against Kowloon.',
+        fact: 'Rising 495m above Kowloon, Lion Rock is an enduring cultural symbol of Hong Kong resilience.',
+        svgKey: 'lionrock',
+        caught: false,
+        pending: false,
+        firstVisitor: true // x2 First Visitor bonus!
+      },
+      {
+        id: 'ladies-market',
+        name: "Ladies' Market (Tung Choi St)",
+        type: 'market',
+        district: 'Yau Tsim Mong',
+        x: 53, y: 40,
+        lat: 22.3193, lng: 114.1704,
+        radius: 85,
+        rarity: 'Uncommon',
+        points: 2,
+        prompt: 'Capture the Tung Choi Street sign & market stall canopies.',
+        fact: 'Stretching over one kilometre in Mong Kok, Ladies’ Market features over 100 stalls of accessories and souvenirs.',
+        svgKey: 'market',
+        caught: false,
+        pending: false,
+        firstVisitor: false
+      },
+      {
+        id: 'kings-college',
+        name: "King's College (Bonham Road)",
+        type: 'school',
+        district: 'Central & Western',
+        x: 38, y: 63,
+        lat: 22.2844, lng: 114.1408,
+        radius: 75,
+        rarity: 'Uncommon',
+        points: 2,
+        prompt: 'School name sign from the public pavement only (no entry).',
+        fact: 'Its 1926 red-brick neoclassical campus on Bonham Road is a declared monument of Hong Kong.',
+        svgKey: 'school',
+        caught: false,
+        pending: false,
+        firstVisitor: false
+      },
+      {
+        id: 'tsing-ma-bridge',
+        name: 'Tsing Ma Bridge (Lantau Link)',
+        type: 'bridge',
+        district: 'New Territories',
+        x: 27, y: 36,
+        lat: 22.3515, lng: 114.0741,
+        radius: 150,
+        rarity: 'Rare',
+        points: 3,
+        prompt: 'Capture the twin 206m suspension towers from Tsing Yi lookout.',
+        fact: 'With a main span of 1,377m, Tsing Ma Bridge is the world’s longest road-and-rail suspension bridge.',
+        svgKey: 'bridge',
+        caught: false,
+        pending: false,
+        firstVisitor: false
+      },
+      {
+        id: 'repulse-bay',
+        name: 'Repulse Bay Beach',
+        type: 'beach',
+        district: 'Southern',
+        x: 56, y: 81,
+        lat: 22.2366, lng: 114.1972,
+        radius: 130,
+        rarity: 'Epic',
+        points: 5,
+        prompt: 'Repulse Bay Beach flag sign & crescent bay shoreline.',
+        fact: 'A historic southern Hong Kong bay famed for its wide golden beach and seaside Kwun Yam Shrine.',
+        svgKey: 'beach',
+        caught: false,
+        pending: false,
+        firstVisitor: true
+      }
+    ];
+
+    // =========================================================================
+    // 3. USER STATE, FRIENDS, CO-HUNT & LEAGUES (Pages 8, 9, 10, 11)
+    // =========================================================================
+    const STATE = {
+      user: {
+        isGuest: false,
+        username: 'You (Explorer)',
+        avatar: '🧭',
+        homeDistrict: 'Central & Western',
+        friendCode: 'HK-9284-1732',
+        verifiedPoints: 14, // Includes previous catches + starter points
+        pendingPoints: 0,
+        leagueXP: 145,
+        division: 'Gold',
+        streak: 4,
+        dailyTypesCaughtToday: ['street'], // Caught Temple Street today; need 1 more type for Daily Mission!
+        dailyMissionCompleted: false,
+        visitedDistricts: ['Central & Western', 'Yau Tsim Mong'],
+        visitedTypes: ['station', 'pier', 'street'],
+        badges: ['First Catch', 'Harbour Crosser', '3-Day Streak']
+      },
+      // Player position on the stylized HK map (0-100%) mapped to HK coordinates
+      player: {
+        x: 46,
+        y: 62.5,
+        accuracy: 6,
+        usingRealGPS: false
+      },
+      activeTab: 'map',
+      nearbyFilter: 'all',
+      placeDexGroup: 'type',
+      rankSubtab: 'leaderboards',
+      leaderboardBoard: 'weekly',
+      selectedPlaceId: null,
+      cameraMode: 'sim', // 'sim' | 'webcam'
+      simCondition: 'clear', // 'clear' (90%+) | 'lowlight' (50-89% Pending) | 'mismatch' (<50% Rejected)
+      isVerifying: false,
+      lastVerificationResult: null,
+      coHunt: {
+        active: true,
+        friendName: 'Ava',
+        placeId: 'man-mo-temple',
+        bonusLabel: '+25% League XP'
+      },
+      friends: [
+        { id: 'f1', name: 'Ava', avatar: '🧢', level: 12, division: 'Gold', points: 68, weeklyXP: 162, caughtIds: ['central-mtr', 'tst-pier', 'man-mo-temple', 'victoria-park', 'ladies-market', 'victoria-peak'], lastCatch: 'Man Mo Temple · 18m ago' },
+        { id: 'f2', name: 'ChanKai', avatar: '👓', level: 9, division: 'Gold', points: 51, weeklyXP: 138, caughtIds: ['central-mtr', 'temple-street', 'wong-tai-sin', 'kings-college'], lastCatch: 'Wong Tai Sin Temple · Yesterday' },
+        { id: 'f3', name: 'Mei', avatar: '🎧', level: 15, division: 'Platinum', points: 112, weeklyXP: 240, caughtIds: ['central-mtr', 'tst-pier', 'temple-street', 'victoria-peak', 'lion-rock', 'tsing-ma-bridge', 'repulse-bay'], lastCatch: 'Lion Rock Summit · 2d ago' },
+        { id: 'f4', name: 'Toby', avatar: '🎒', level: 7, division: 'Silver', points: 34, weeklyXP: 95, caughtIds: ['central-mtr', 'victoria-park'], lastCatch: 'Victoria Park · 3d ago' },
+      ],
+      leagueOpponents: [
+        { name: 'Ava', avatar: '🧢', xp: 162, trend: '+18' },
+        { name: 'ChanKai', avatar: '👓', xp: 138, trend: '-5' },
+        { name: 'WingSze_HK', avatar: '🥾', xp: 131, trend: '+12' },
+        { name: 'KowloonWalker', avatar: '🚇', xp: 118, trend: '+4' },
+        { name: 'PeakHiker99', avatar: '⛰️', xp: 104, trend: '-10' },
+        { name: 'Toby', avatar: '🎒', xp: 95, trend: '-14' },
+        { name: 'HarbourRunner', avatar: '⛴️', xp: 82, trend: '-20' },
+      ]
+    };
+
+    // =========================================================================
+    // 4. HELPER FUNCTIONS (Distance, Level, Reference SVGs, Toasts, Confetti)
+    // =========================================================================
+    function mapPercentToLatLng(x, y) {
+      // Maps stylized HK map percentages to realistic Hong Kong WGS84 coordinates
+      const lat = 22.4100 - (y / 100) * 0.2100;
+      const lng = 113.9700 + (x / 100) * 0.3700;
+      return { lat, lng };
+    }
+
+    function latLngToMapPercent(lat, lng) {
+      const y = ((22.4100 - lat) / 0.2100) * 100;
+      const x = ((lng - 113.9700) / 0.3700) * 100;
+      return {
+        x: Math.max(5, Math.min(95, x)),
+        y: Math.max(5, Math.min(95, y))
+      };
+    }
+
+    function getDistanceMeters(place) {
+      // Visual map distance scaled cleanly so walking close to a pin enters its 75m-150m circle
+      const dx = (STATE.player.x - place.x) * 165; // ~165m per 1% map unit
+      const dy = (STATE.player.y - place.y) * 145;
+      return Math.round(Math.sqrt(dx * dx + dy * dy));
+    }
+
+    function formatDistance(meters) {
+      if (meters < 1000) return `${meters}m`;
+      return `${(meters / 1000).toFixed(1)}km`;
+    }
+
+    function getLevelInfo(pts) {
+      // Page 8: Explorer -> Walker -> Hunter -> Trailblazer -> City Master
+      if (pts >= 100) return { level: 5, title: 'City Master', next: 150, pct: 100 };
+      if (pts >= 60)  return { level: 4, title: 'Trailblazer', next: 100, pct: Math.round(((pts - 60) / 40) * 100) };
+      if (pts >= 30)  return { level: 3, title: 'Hunter',      next: 60,  pct: Math.round(((pts - 30) / 30) * 100) };
+      if (pts >= 10)  return { level: 2, title: 'Walker',      next: 30,  pct: Math.round(((pts - 10) / 20) * 100) };
+      return { level: 1, title: 'Explorer', next: 10, pct: Math.round((pts / 10) * 100) };
+    }
+
+    function getNearestPlace() {
+      let nearest = null;
+      let minDist = Infinity;
+      PLACES.forEach(p => {
+        const d = getDistanceMeters(p);
+        if (d < minDist) {
+          minDist = d;
+          nearest = { place: p, distance: d, inside: d <= p.radius };
+        }
+      });
+      return nearest;
+    }
+
+    function getInsidePlaces() {
+      return PLACES
+        .map(p => ({ place: p, distance: getDistanceMeters(p) }))
+        .filter(item => item.distance <= item.place.radius)
+        .sort((a, b) => a.distance - b.distance);
+    }
+
+    function showToast(message, tone = 'teal') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        teal: 'bg-navy-900 text-white border-tealbrand-400',
+        coral: 'bg-coral-600 text-white border-white',
+        amber: 'bg-amber-500 text-navy-900 border-navy-900',
+        emerald: 'bg-emerald-600 text-white border-emerald-200'
+      };
+      const el = document.createElement('div');
+      el.className = `${colors[tone] || colors.teal} border-2 px-3.5 py-2 rounded-2xl shadow-xl text-xs font-bold text-center transition-all duration-300 transform translate-y-0 opacity-100`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-10px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2600);
+    }
+
+    function triggerConfetti() {
+      const palette = ['#14B8A6', '#F96A56', '#FBBF24', '#38BDF8', '#34D399'];
+      for (let i = 0; i < 36; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = `${10 + Math.random() * 80}vw`;
+        piece.style.top = `${10 + Math.random() * 20}vh`;
+        piece.style.backgroundColor = palette[i % palette.length];
+        piece.style.animationDelay = `${Math.random() * 0.35}s`;
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 2800);
+      }
+    }
+
+    // Crisp custom SVG illustrations for each Hong Kong place reference card
+    function getPlaceReferenceSVG(svgKey, label = '') {
+      const svgs = {
+        station: `
+          <svg viewBox="0 0 320 150" class="w-full h-full">
+            <rect width="320" height="150" fill="#B91C1C"/>
+            <rect x="0" y="12" width="320" height="14" fill="#991B1B"/>
+            <rect x="0" y="124" width="320" height="14" fill="#991B1B"/>
+            <!-- MTR Logo -->
+            <circle cx="82" cy="75" r="26" fill="#FFFFFF"/>
+            <path d="M68 85 C68 68 96 68 96 85 M68 65 C68 82 96 82 96 65 M82 57 L82 93" stroke="#B91C1C" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <!-- Station Name -->
+            <text x="125" y="72" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="800" font-size="24">中環</text>
+            <text x="125" y="96" fill="#FEE2E2" font-family="Inter, sans-serif" font-weight="700" font-size="18">Central</text>
+          </svg>`,
+        pier: `
+          <svg viewBox="0 0 320 150" class="w-full h-full">
+            <rect width="320" height="150" fill="#BAE6FD"/>
+            <rect x="0" y="102" width="320" height="48" fill="#0284C7"/>
+            <path d="M0 112 Q40 105 80 112 T160 112 T240 112 T320 112" stroke="#7DD3FC" stroke-width="3" fill="none"/>
+            <!-- Pier Building -->
+            <rect x="65" y="46" width="190" height="56" rx="4" fill="#F8FAFC" stroke="#0F172A" stroke-width="2.5"/>
+            <polygon points="55,46 160,24 265,46" fill="#0F766E" stroke="#0F172A" stroke-width="2.5"/>
+            <rect x="115" y="34" width="90" height="14" rx="3" fill="#FFFFFF"/>
+            <text x="160" y="44" text-anchor="middle" fill="#0F766E" font-size="9" font-weight="800">STAR FERRY 天星碼頭</text>
+            <!-- Green & White Ferry -->
+            <path d="M95 112 L225 112 L212 126 L108 126 Z" fill="#065F46" stroke="#0F172A" stroke-width="2"/>
+            <rect x="112" y="98" width="96" height="14" rx="3" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+          </svg>`,
+        street: `
+          <svg viewBox="0 0 320 150" class="w-full h-full">
+            <rect width="320" height="150" fill="#E2E8F0"/>
+            <!-- T-shaped HK Street Sign -->
+            <rect x="153" y="45" width="14" height="105" fill="#475569"/>
+            <path d="M55 25 L265 25 L280 50 L265 75 L55 75 L40 50 Z" fill="#FFFFFF" stroke="#0F172A" stroke-width="4"/>
+            <text x="160" y="48" text-anchor="middle" fill="#0F172A" font-size="18" font-weight="800">廟 街</text>
+            <text x="160" y="66" text-anchor="middle" fill="#0F172A" font-size="13" font-weight="800" letter-spacing="1">TEMPLE STREET</text>
+          </svg>`,
+        temple: `
+          <svg viewBox="0 0 320 150" class="w-full h-full">
+            <rect width="320" height="150" fill="#FEF3C7"/>
+            <!-- Temple Roof -->
+            <path d="M45 62 Q160 22 275 62 L255 74 L65 74 Z" fill="#DC2626" stroke="#0F172A" stroke-width="3"/>
+            <path d="M55 60 Q160 32 265 60" stroke="#FBBF24" stroke-width="4" fill="none"/>
+            <!-- Pillars -->
+            <rect x="85" y="74" width="16" height="76" fill="#B91C1C"/>
+            <rect x="219" y="74" width="16" height="76" fill="#B91C1C"/>
+            <rect x="122" y="84" width="76" height="26" rx="4" fill="#991B1B" stroke="#FBBF24" stroke-width="2.5"/>
+            <text x="160" y="101" text-anchor="middle" fill="#FDE047" font-size="12" font-weight="800">文武廟 · 黃大仙</text>
+            <!-- Lanterns -->
+            <circle cx="110" cy="88" r="9" fill="#F96A56" stroke="#0F172A" stroke-width="2"/>
+            <circle cx="210" cy="88" r="9" fill="#F96A56" stroke="#0F172A" stroke-width="2"/>
+          </svg>`,
+        peak: `
+          <svg viewBox="0 0 320 150" class="w-full h-full">
+            <rect width="320" height="150" fill="#38BDF8"/>
+            <circle cx="265" cy="34" r="16" fill="#FDE047"/>
+            <!-- Harbour & Skyline -->
+            <rect x="0" y="95" width="320" height="55" fill="#0284C7"/>
+            <rect x="65" y="52" width="18" height="45" fill="#E0F2FE"/>
+            <polygon points="110,97 120,40 130,97" fill="#BAE6FD"/>
+            <rect x="155" y="34" width="22" height="63" fill="#F0F9FF"/>
+            <rect x="200" y="58" width="20" height="39" fill="#E0F2FE"/>
+            <!-- Foreground Peak Lookout Rail -->
+            <path d="M0 115 L120 105 L320 130 L320 150 L0 150 Z" fill="#065F46"/>
+            <rect x="28" y="94" width="54" height="24" rx="4" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+            <text x="55" y="109" text-anchor="middle" fill="#0F172A" font-size="9" font-weight="800">THE PEAK 552m</text>
+          </svg>`,
+        lionrock: `
+          <svg viewBox="0 0 320 150" class="w-full h-full">
+            <rect width="320" height="150" fill="#FDBA74"/>
+            <circle cx="80" cy="42" r="22" fill="#FEF08A"/>
+            <!-- Lion Rock Silhouette -->
+            <path d="M0 150 L0 105 L75 72 L115 48 C135 44 150 56 155 72 L215 80 L320 120 L320 150 Z" fill="#1E293B"/>
+            <!-- Summit Trig Pillar -->
+            <rect x="132" y="34" width="8" height="16" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+            <rect x="132" y="34" width="8" height="5" fill="#0F172A"/>
+            <text x="225" y="56" fill="#7C2D12" font-size="11" font-weight="800">LION ROCK · 495m</text>
+          </svg>`,
+        park: `
+          <svg viewBox="0 0 320 150" class="w-full h-full">
+            <rect width="320" height="150" fill="#DCFCE7"/>
+            <rect x="0" y="112" width="320" height="38" fill="#4ADE80"/>
+            <!-- Lush Trees -->
+            <circle cx="65" cy="74" r="34" fill="#16A34A"/>
+            <circle cx="255" cy="70" r="38" fill="#15803D"/>
+            <rect x="60" y="96" width="10" height="26" fill="#78350F"/>
+            <rect x="250" y="96" width="10" height="26" fill="#78350F"/>
+            <!-- Park Entrance Sign -->
+            <rect x="105" y="68" width="110" height="44" rx="6" fill="#065F46" stroke="#FFFFFF" stroke-width="3"/>
+            <text x="160" y="88" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800">維多利亞公園</text>
+            <text x="160" y="102" text-anchor="middle" fill="#A7F3D0" font-size="9" font-weight="700">VICTORIA PARK</text>
+          </svg>`,
+        market: `
+          <svg viewBox="0 0 320 150" class="w-full h-full">
+            <rect width="320" height="150" fill="#FFEDD5"/>
+            <!-- Market Stalls -->
+            <polygon points="30,68 150,68 140,44 40,44" fill="#F96A56" stroke="#0F172A" stroke-width="2"/>
+            <polygon points="170,68 290,68 280,44 180,44" fill="#0D9488" stroke="#0F172A" stroke-width="2"/>
+            <rect x="42" y="68" width="96" height="62" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+            <rect x="182" y="68" width="96" height="62" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+            <rect x="105" y="18" width="110" height="22" rx="4" fill="#0F172A"/>
+            <text x="160" y="33" text-anchor="middle" fill="#FDE047" font-size="10" font-weight="800">女人街 LADIES' MARKET</text>
+          </svg>`,
+        school: `
+          <svg viewBox="0 0 320 150" class="w-full h-full">
+            <rect width="320" height="150" fill="#E0E7FF"/>
+            <!-- Historic Red Brick School -->
+            <rect x="55" y="34" width="210" height="96" rx="4" fill="#B91C1C" stroke="#0F172A" stroke-width="2.5"/>
+            <rect x="75" y="50" width="24" height="32" fill="#FEF3C7"/>
+            <rect x="115" y="50" width="24" height="32" fill="#FEF3C7"/>
+            <rect x="181" y="50" width="24" height="32" fill="#FEF3C7"/>
+            <rect x="221" y="50" width="24" height="32" fill="#FEF3C7"/>
+            <rect x="110" y="96" width="100" height="24" rx="4" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+            <text x="160" y="111" text-anchor="middle" fill="#0F172A" font-size="9" font-weight="800">英皇書院 KING'S COLLEGE</text>
+          </svg>`,
+        bridge: `
+          <svg viewBox="0 0 320 150" class="w-full h-full">
+            <rect width="320" height="150" fill="#DBEAFE"/>
+            <rect x="0" y="114" width="320" height="36" fill="#1D4ED8"/>
+            <!-- Suspension Bridge Towers -->
+            <rect x="92" y="26" width="10" height="96" fill="#64748B" stroke="#0F172A" stroke-width="2"/>
+            <rect x="218" y="26" width="10" height="96" fill="#64748B" stroke="#0F172A" stroke-width="2"/>
+            <path d="M10 86 Q97 30 97 30 Q160 88 223 30 Q223 30 310 86" stroke="#0F172A" stroke-width="2.5" fill="none"/>
+            <rect x="0" y="84" width="320" height="8" fill="#334155"/>
+            <text x="160" y="22" text-anchor="middle" fill="#1E3A8A" font-size="10" font-weight="800">TSING MA BRIDGE 青馬大橋</text>
+          </svg>`,
+        beach: `
+          <svg viewBox="0 0 320 150" class="w-full h-full">
+            <rect width="320" height="150" fill="#7DD3FC"/>
+            <rect x="0" y="76" width="320" height="38" fill="#06B6D4"/>
+            <path d="M0 106 Q160 92 320 112 L320 150 L0 150 Z" fill="#FDE68A"/>
+            <rect x="44" y="64" width="6" height="58" fill="#475569"/>
+            <polygon points="50,64 84,72 50,80" fill="#F96A56"/>
+            <text x="195" y="132" text-anchor="middle" fill="#92400E" font-size="11" font-weight="800">淺水灣 REPULSE BAY</text>
+          </svg>`
+      };
+      return svgs[svgKey] || `
+        <svg viewBox="0 0 320 150" class="w-full h-full">
+          <rect width="320" height="150" fill="#CCFBF1"/>
+          <circle cx="160" cy="64" r="28" fill="#0D9488"/>
+          <text x="160" y="72" text-anchor="middle" fill="#FFFFFF" font-size="24">📍</text>
+          <text x="160" y="118" text-anchor="middle" fill="#0F172A" font-size="13" font-weight="800">${label || 'HONG KONG PLACE'}</text>
+        </svg>`;
+    }
+
+    // =========================================================================
+    // 5. NAVIGATION & HEADER SYNC
+    // =========================================================================
+    function updateHeaderAndNav() {
+      const lvl = getLevelInfo(STATE.user.verifiedPoints);
+      document.getElementById('header-pts').textContent = `${STATE.user.verifiedPoints} pts`;
+      document.getElementById('header-streak').textContent = STATE.user.streak;
+      document.getElementById('header-level').textContent = `Lv.${lvl.level} ${lvl.title}`;
+      document.getElementById('header-avatar').textContent = STATE.user.avatar;
+
+      // Daily mission status
+      const uniqueToday = STATE.user.dailyTypesCaughtToday.length;
+      if (STATE.user.dailyMissionCompleted || uniqueToday >= 2) {
+        STATE.user.dailyMissionCompleted = true;
+        document.getElementById('mission-text').textContent = 'Daily Mission Complete! (2/2 types)';
+        document.getElementById('mission-badge').textContent = '✓ Claimed';
+        document.getElementById('mission-badge').className = 'shrink-0 font-extrabold text-[10px] px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900';
+      } else {
+        document.getElementById('mission-text').textContent = `Verify 2 place types today (${uniqueToday}/2)`;
+      }
+
+      // Check-in readiness indicator on centre camera button
+      const insideList = getInsidePlaces();
+      const uncaughtInside = insideList.filter(i => !i.place.caught && !i.place.pending);
+      const dot = document.getElementById('checkin-ready-dot');
+      if (uncaughtInside.length > 0) {
+        dot.classList.remove('hidden');
+      } else {
+        dot.classList.add('hidden');
+      }
+
+      // Bottom tab active styles
+      ['map', 'nearby', 'placedex', 'ranks'].forEach(tab => {
+        const btn = document.getElementById(`nav-${tab}`);
+        if (!btn) return;
+        if (STATE.activeTab === tab) {
+          btn.className = 'nav-tab flex flex-col items-center justify-center py-1 rounded-2xl bg-tealbrand-50 text-tealbrand-700 font-extrabold';
+        } else {
+          btn.className = 'nav-tab flex flex-col items-center justify-center py-1 rounded-2xl text-slate-500 font-semibold hover:text-navy-900';
+        }
+      });
+    }
+
+    function switchTab(tab) {
+      playTone('tap');
+      if (STATE.activeTab === 'checkin' && tab !== 'checkin') {
+        stopWebcamIfRunning();
+      }
+      STATE.activeTab = tab;
+      STATE.lastVerificationResult = null;
+      updateHeaderAndNav();
+      renderMainViewport();
+    }
+
+    // =========================================================================
+    // 6. VIEW 1: INTERACTIVE HONG KONG MAP (Page 12 Left)
+    // =========================================================================
+    function renderMapView() {
+      const nearest = getNearestPlace();
+      const insideList = getInsidePlaces();
+      const activeInside = insideList.length > 0 ? insideList[0] : null;
+      const coords = mapPercentToLatLng(STATE.player.x, STATE.player.y);
+
+      return `
+        <div class="flex flex-col h-full">
+          <!-- Top Map Controls Bar -->
+          <div class="px-3 pt-2.5 pb-2 flex items-center justify-between gap-2 bg-[#F5FBF9]">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold text-tealbrand-800 bg-white px-2.5 py-1.5 rounded-xl border border-tealbrand-200 shadow-sm">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span>GPS ±${STATE.player.accuracy}m</span>
+              <span class="text-slate-400">·</span>
+              <span class="font-mono text-[10px] text-slate-600">${coords.lat.toFixed(4)}°N</span>
+            </div>
+
+            <button onclick="toggleRealGPS()" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl border ${STATE.player.usingRealGPS ? 'bg-tealbrand-600 text-white border-tealbrand-700' : 'bg-white text-navy-800 border-slate-200 hover:bg-slate-50'} shadow-sm game-btn">
+              ${STATE.player.usingRealGPS ? '📡 Live GPS On' : '🕹️ Tap Map to Walk'}
+            </button>
+          </div>
+
+          <!-- Interactive Hong Kong Map Canvas -->
+          <div class="px-3 flex-1 min-h-[340px] flex flex-col">
+            <div id="hk-map-board" onclick="handleMapClick(event)" class="relative w-full flex-1 rounded-[26px] border-[3px] border-navy-900 overflow-hidden shadow-inner cursor-crosshair select-none bg-[#BCE6F2]">
+              <!-- Stylized Hong Kong Geography SVG (New Territories, Kowloon, Victoria Harbour, HK Island, Lantau) -->
+              <svg viewBox="0 0 400 400" preserveAspectRatio="none" class="w-full h-full pointer-events-none">
+                <!-- Sea / Victoria Harbour -->
+                <rect width="400" height="400" fill="#B6E3F0"/>
+                <!-- Subtle Map Grid -->
+                <g stroke="#9AD4E6" stroke-width="1">
+                  <line x1="0" y1="80" x2="400" y2="80"/><line x1="0" y1="160" x2="400" y2="160"/>
+                  <line x1="0" y1="240" x2="400" y2="240"/><line x1="0" y1="320" x2="400" y2="320"/>
+                  <line x1="80" y1="0" x2="80" y2="400"/><line x1="160" y1="0" x2="160" y2="400"/>
+                  <line x1="240" y1="0" x2="240" y2="400"/><line x1="320" y1="0" x2="320" y2="400"/>
+                </g>
+
+                <!-- Mainland / Kowloon & New Territories -->
+                <path d="M 0,0 L 400,0 L 400,195 L 330,190 L 295,172 L 250,185 L 222,226 L 196,222 L 188,180 L 145,170 L 122,155 L 95,165 L 55,145 L 0,150 Z" fill="#E6F4EA" stroke="#7CC49B" stroke-width="2"/>
+                <!-- Mountain Contours in Kowloon / NT -->
+                <path d="M 190,115 Q 230,90 270,122 Q 245,148 195,140 Z" fill="#CFEAD6"/>
+                <path d="M 40,75 Q 85,55 120,85 Q 85,105 40,95 Z" fill="#CFEAD6"/>
+
+                <!-- Tsing Yi & Lantau Corner -->
+                <path d="M 88,162 Q 112,154 118,176 Q 98,188 84,174 Z" fill="#E6F4EA" stroke="#7CC49B" stroke-width="2"/>
+                <path d="M 0,220 L 62,215 L 76,248 L 35,280 L 0,275 Z" fill="#E6F4EA" stroke="#7CC49B" stroke-width="2"/>
+                <!-- Tsing Ma Bridge Line -->
+                <line x1="65" y1="218" x2="112" y2="168" stroke="#64748B" stroke-width="3" stroke-dasharray="4 2"/>
+
+                <!-- Hong Kong Island -->
+                <path d="M 135,248 Q 185,238 242,246 L 285,254 L 302,285 L 278,336 L 235,346 L 195,335 L 152,315 L 130,278 Z" fill="#E6F4EA" stroke="#7CC49B" stroke-width="2"/>
+                <!-- The Peak Contour -->
+                <path d="M 148,268 Q 175,258 190,278 Q 170,295 148,284 Z" fill="#CFEAD6"/>
+
+                <!-- MTR Lines (Tsuen Wan Red & Island Blue) -->
+                <path d="M 110,145 L 205,162 L 208,216 L 188,252 L 245,256 L 285,262" fill="none" stroke="#F43F5E" stroke-width="2.5" stroke-opacity="0.55"/>
+                <path d="M 142,254 L 188,252 L 245,256" fill="none" stroke="#0284C7" stroke-width="2.5" stroke-opacity="0.55"/>
+
+                <!-- District Labels -->
+                <text x="205" y="200" text-anchor="middle" fill="#0F766E" font-size="9" font-weight="800" opacity="0.7">YAU TSIM MONG</text>
+                <text x="255" y="135" text-anchor="middle" fill="#0F766E" font-size="9" font-weight="800" opacity="0.7">WONG TAI SIN</text>
+                <text x="172" y="274" text-anchor="middle" fill="#0F766E" font-size="8.5" font-weight="800" opacity="0.75">CENTRAL &amp; WESTERN</text>
+                <text x="252" y="272" text-anchor="middle" fill="#0F766E" font-size="8.5" font-weight="800" opacity="0.7">WAN CHAI</text>
+                <text x="230" y="324" text-anchor="middle" fill="#0F766E" font-size="8.5" font-weight="800" opacity="0.7">SOUTHERN</text>
+                <text x="135" y="234" text-anchor="middle" fill="#0369A1" font-size="8.5" font-weight="700" font-style="italic" opacity="0.8">Victoria Harbour</text>
+              </svg>
+
+              <!-- Geofence Circles & Place Pins -->
+              ${PLACES.map(place => {
+                const typeInfo = PLACE_TYPES[place.type] || PLACE_TYPES.street;
+                const rarityInfo = RARITY_CONFIG[place.rarity];
+                const dist = getDistanceMeters(place);
+                const isInside = dist <= place.radius;
+                const isCoHunt = STATE.coHunt.active && STATE.coHunt.placeId === place.id && !place.caught;
+                // Circle visual size proportional to radius
+                const circlePx = Math.max(34, Math.round(place.radius * 0.42));
+
+                return `
+                  <!-- Geofence Circle -->
+                  <div style="left: ${place.x}%; top: ${place.y}%; width: ${circlePx}px; height: ${circlePx}px;"
+                       class="absolute -translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-none transition-all ${isInside ? 'bg-emerald-400/35 border-2 border-emerald-600' : 'bg-tealbrand-500/15 border border-dashed border-tealbrand-700/50'}">
+                  </div>
+
+                  <!-- Map Pin -->
+                  <button onclick="event.stopPropagation(); openPlaceModal('${place.id}')"
+                          style="left: ${place.x}%; top: ${place.y}%;"
+                          title="${place.name} (${formatDistance(dist)})"
+                          class="absolute z-10 group focus:outline-none ${!place.caught ? 'pin-bounce' : '-translate-x-1/2 -translate-y-full'}">
+                    <div class="relative flex flex-col items-center">
+                      ${isCoHunt ? `<span class="mb-0.5 px-1.5 py-0.2 rounded-full bg-purple-600 text-white text-[8px] font-extrabold shadow whitespace-nowrap">👯 Co-Hunt</span>` : ''}
+                      <div style="background-color: ${place.caught ? '#0F766E' : rarityInfo.pinHex};"
+                           class="w-8 h-8 rounded-2xl border-2 border-navy-900 shadow-md flex items-center justify-center text-sm text-white relative">
+                        <span>${typeInfo.icon}</span>
+                        ${place.caught ? `<span class="w-4 h-4 rounded-full bg-emerald-400 border border-navy-900 text-navy-900 text-[9px] font-black flex items-center justify-center absolute -top-1.5 -right-1.5">✓</span>` : ''}
+                        ${place.pending ? `<span class="w-4 h-4 rounded-full bg-amber-300 border border-navy-900 text-navy-900 text-[9px] font-black flex items-center justify-center absolute -top-1.5 -right-1.5">⏳</span>` : ''}
+                      </div>
+                      <div class="w-2 h-2 bg-navy-900 rotate-45 -mt-1"></div>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+
+              <!-- Player GPS Avatar + Radar Ring -->
+              <div id="player-marker" style="left: ${STATE.player.x}%; top: ${STATE.player.y}%;" class="absolute z-20 pointer-events-none transition-all duration-300">
+                <div class="w-12 h-12 rounded-full bg-sky-400/40 radar-pulse absolute top-0 left-0"></div>
+                <div class="-translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-sky-500 border-[3px] border-white shadow-lg flex items-center justify-center text-xs font-black text-white">
+                  🧭
+                </div>
+              </div>
+
+              <!-- Map Legend Overlay -->
+              <div class="absolute bottom-2.5 left-2.5 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-xl px-2.5 py-1.5 text-[10px] font-bold text-navy-800 shadow-sm pointer-events-none flex items-center gap-2">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-tealbrand-600 inline-block"></span> Common</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block"></span> Rare</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-coral-500 inline-block"></span> Legendary</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Live Radar / Action Banner -->
+          <div class="px-3 py-2.5 shrink-0">
+            ${activeInside ? `
+              <div class="bg-emerald-50 border-2 border-emerald-500 rounded-2xl p-3 flex items-center justify-between gap-2 shadow-sm">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-500 text-white">Inside Circle · ${activeInside.distance}m</span>
+                    <span class="text-xs font-extrabold text-emerald-900">+${activeInside.place.points} pts</span>
+                  </div>
+                  <h3 class="font-bold text-sm text-navy-900 truncate mt-1">${activeInside.place.name}</h3>
+                </div>
+                ${activeInside.place.caught ? `
+                  <button onclick="openPlaceModal('${activeInside.place.id}')" class="shrink-0 bg-tealbrand-700 text-white text-xs font-extrabold px-3.5 py-2.5 rounded-xl shadow game-btn">
+                    ✓ Collected
+                  </button>
+                ` : `
+                  <button onclick="startCheckInForPlace('${activeInside.place.id}')" class="shrink-0 bg-coral-500 hover:bg-coral-600 text-white text-xs font-extrabold px-3.5 py-2.5 rounded-xl border-2 border-navy-900 shadow game-btn">
+                    📷 Verify Now
+                  </button>
+                `}
+              </div>
+            ` : nearest ? `
+              <div class="bg-white border-2 border-tealbrand-200 rounded-2xl p-3 flex items-center justify-between gap-2 shadow-sm">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Nearest · ${formatDistance(nearest.distance)}</span>
+                    <span class="text-[11px] font-bold text-tealbrand-700">${nearest.place.rarity} (${nearest.place.points} pt)</span>
+                  </div>
+                  <h3 class="font-bold text-sm text-navy-900 truncate mt-1">${nearest.place.name}</h3>
+                  <p class="text-[11px] text-slate-500 truncate">Tap the map near a pin to walk inside its ${nearest.place.radius}m circle</p>
+                </div>
+                <button onclick="walkToPlace('${nearest.place.id}')" class="shrink-0 bg-tealbrand-600 hover:bg-tealbrand-700 text-white text-xs font-extrabold px-3 py-2.5 rounded-xl shadow game-btn">
+                  🚶 Walk Here
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function handleMapClick(event) {
+      if (STATE.player.usingRealGPS) {
+        STATE.player.usingRealGPS = false;
+        showToast('Switched to Tap-to-Walk Simulator mode', 'teal');
+      }
+      const board = document.getElementById('hk-map-board');
+      const rect = board.getBoundingClientRect();
+      const x = ((event.clientX - rect.left) / rect.width) * 100;
+      const y = ((event.clientY - rect.top) / rect.height) * 100;
+
+      STATE.player.x = Math.max(4, Math.min(96, x));
+      STATE.player.y = Math.max(4, Math.min(96, y));
+      STATE.player.accuracy = Math.floor(4 + Math.random() * 6);
+      playTone('step');
+
+      const inside = getInsidePlaces();
+      if (inside.length > 0 && !inside[0].place.caught) {
+        showToast(`📍 Entered ${inside[0].place.name} circle! Check In unlocked!`, 'emerald');
+      }
+      updateHeaderAndNav();
+      renderMainViewport();
+    }
+
+    function walkToPlace(placeId) {
+      const place = PLACES.find(p => p.id === placeId);
+      if (!place) return;
+      STATE.player.usingRealGPS = false;
+      // Place player slightly offset inside the geofence circle (e.g. 12m-25m from center)
+      STATE.player.x = place.x + (Math.random() * 0.24 - 0.12);
+      STATE.player.y = place.y + (Math.random() * 0.24 - 0.12);
+      STATE.player.accuracy = 5;
+      playTone('step');
+      closePlaceModal();
+      showToast(`🚶 Arrived at ${place.name}! (${getDistanceMeters(place)}m from centre)`, 'emerald');
+      updateHeaderAndNav();
+      renderMainViewport();
+    }
+
+    function toggleRealGPS() {
+      if (STATE.player.usingRealGPS) {
+        STATE.player.usingRealGPS = false;
+        updateHeaderAndNav();
+        renderMainViewport();
+        return;
+      }
+      if (!navigator.geolocation) {
+        showToast('Geolocation not supported in this browser', 'coral');
+        return;
+      }
+      showToast('Requesting device GPS location...', 'teal');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          STATE.player.usingRealGPS = true;
+          STATE.player.accuracy = Math.min(45, Math.round(pos.coords.accuracy || 12));
+          const mapped = latLngToMapPercent(pos.coords.latitude, pos.coords.longitude);
+          STATE.player.x = mapped.x;
+          STATE.player.y = mapped.y;
+          showToast('📡 Real GPS locked!', 'emerald');
+          updateHeaderAndNav();
+          renderMainViewport();
+        },
+        () => {
+          showToast('Location permission unavailable — using Tap-to-Walk mode', 'amber');
+        },
+        { enableHighAccuracy: true, timeout: 5000 }
+      );
+    }
+
+    // =========================================================================
+    // 7. PLACE DETAIL MODAL (Page 12 Centre Phone)
+    // =========================================================================
+    function openPlaceModal(placeId) {
+      playTone('tap');
+      STATE.selectedPlaceId = placeId;
+      const place = PLACES.find(p => p.id === placeId);
+      if (!place) return;
+
+      const typeInfo = PLACE_TYPES[place.type] || PLACE_TYPES.street;
+      const rarityInfo = RARITY_CONFIG[place.rarity];
+      const dist = getDistanceMeters(place);
+      const isInside = dist <= place.radius;
+      const isNewDistrict = !STATE.user.visitedDistricts.includes(place.district);
+      const isNewType = !STATE.user.visitedTypes.includes(place.type);
+      const isCoHunt = STATE.coHunt.active && STATE.coHunt.placeId === place.id;
+
+      const modal = document.getElementById('place-modal');
+      const content = document.getElementById('place-modal-content');
+
+      content.innerHTML = `
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold ${rarityInfo.bg} ${rarityInfo.text} border ${rarityInfo.border}">
+              ${place.rarity} · +${place.points} pt${place.points > 1 ? 's' : ''}
+            </span>
+            <span class="px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">
+              ${typeInfo.icon} ${typeInfo.name}
+            </span>
+          </div>
+          <button onclick="closePlaceModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600 flex items-center justify-center">✕</button>
+        </div>
+
+        <h2 class="font-game text-xl font-bold text-navy-900 leading-tight">${place.name}</h2>
+        <p class="text-xs font-semibold text-tealbrand-700 mt-0.5">📍 ${place.district} · Circle radius ${place.radius}m</p>
+
+        <!-- Reference Photo Card (What to look for) -->
+        <div class="mt-3 rounded-2xl overflow-hidden border-2 border-navy-900 bg-slate-100 relative">
+          <div class="h-36 w-full">
+            ${getPlaceReferenceSVG(place.svgKey, place.name)}
+          </div>
+          <div class="bg-navy-900/90 text-white px-3 py-1.5 flex items-center justify-between text-[11px]">
+            <span class="font-bold">🎯 Reference View</span>
+            <span class="text-tealbrand-300 font-semibold">${typeInfo.checks.join(' + ')}</span>
+          </div>
+        </div>
+
+        <!-- Active Bonuses Pills -->
+        ${!place.caught ? `
+          <div class="mt-2.5 flex flex-wrap gap-1.5">
+            ${place.firstVisitor ? `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300">⭐ First Visitor ×2</span>` : ''}
+            ${isNewDistrict ? `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-tealbrand-100 text-tealbrand-900">+1 New District</span>` : ''}
+            ${isNewType ? `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-sky-100 text-sky-900">+1 New Type</span>` : ''}
+            ${isCoHunt ? `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-purple-100 text-purple-900">👯 Co-Hunt w/ ${STATE.coHunt.friendName} (+25% XP)</span>` : ''}
+          </div>
+        ` : `
+          <div class="mt-2.5 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-xs font-bold text-emerald-900 flex items-center justify-between">
+            <span>✓ Verified on ${place.caughtDate} (AI ${place.caughtScore}%)</span>
+            <span class="text-[11px] text-emerald-700">Re-visits = 0 pts</span>
+          </div>
+        `}
+
+        <!-- What to Photograph Box -->
+        <div class="mt-3 bg-tealbrand-50/80 border border-tealbrand-200 rounded-2xl p-3">
+          <p class="text-[11px] font-extrabold uppercase tracking-wide text-tealbrand-800">What to photograph</p>
+          <p class="text-xs font-semibold text-navy-900 mt-0.5">${place.prompt}</p>
+          <p class="text-[11px] text-slate-600 mt-1.5 italic">"${place.fact}"</p>
+        </div>
+
+        <!-- GPS Distance Gate & Action Buttons (Page 3 Rule: Grey until inside GPS circle) -->
+        <div class="mt-4 flex flex-col gap-2">
+          <div class="flex items-center justify-between text-xs font-bold px-1">
+            <span class="text-slate-600">Your GPS distance:</span>
+            <span class="${isInside ? 'text-emerald-600' : 'text-coral-600'}">
+              ${formatDistance(dist)} ${isInside ? '— Inside Circle!' : `(Need ≤ ${place.radius}m)`}
+            </span>
+          </div>
+
+          ${place.caught ? `
+            <button disabled class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm opacity-90">
+              ✓ Already in Your PlaceDex
+            </button>
+          ` : isInside ? `
+            <button onclick="startCheckInForPlace('${place.id}')" class="w-full py-3.5 rounded-2xl bg-coral-500 hover:bg-coral-600 text-white font-extrabold text-sm border-2 border-navy-900 shadow-lg game-btn">
+              📷 Open Verification Camera
+            </button>
+          ` : `
+            <div class="grid grid-cols-2 gap-2">
+              <button disabled class="py-3 rounded-2xl bg-slate-200 text-slate-400 font-extrabold text-xs border border-slate-300 cursor-not-allowed">
+                🔒 Check In Locked
+              </button>
+              <button onclick="walkToPlace('${place.id}')" class="py-3 rounded-2xl bg-tealbrand-600 hover:bg-tealbrand-700 text-white font-extrabold text-xs shadow game-btn">
+                🚶 Walk Here (Demo)
+              </button>
+            </div>
+          `}
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+    }
+
+    function closePlaceModal() {
+      document.getElementById('place-modal').classList.add('hidden');
+    }
+
+    function startCheckInForPlace(placeId) {
+      closePlaceModal();
+      STATE.selectedPlaceId = placeId;
+      switchTab('checkin');
+    }
+
+    // =========================================================================
+    // 8. VIEW 2: NEARBY PLACES LIST (Page 12)
+    // =========================================================================
+    function renderNearbyView() {
+      const sorted = PLACES
+        .map(p => ({ place: p, dist: getDistanceMeters(p) }))
+        .filter(item => {
+          if (STATE.nearbyFilter === 'uncaught') return !item.place.caught;
+          if (STATE.nearbyFilter === 'inside') return item.dist <= item.place.radius;
+          return true;
+        })
+        .sort((a, b) => a.dist - b.dist);
+
+      return `
+        <div class="p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-game text-xl font-bold text-navy-900">Nearby Places</h2>
+              <p class="text-xs text-slate-500">Sorted by live GPS distance from your marker</p>
+            </div>
+            <span class="text-xs font-extrabold bg-tealbrand-100 text-tealbrand-800 px-2.5 py-1 rounded-xl">${sorted.length} targets</span>
+          </div>
+
+          <!-- Filter Pills -->
+          <div class="flex gap-1.5">
+            ${[
+              { id: 'all', label: 'All Places' },
+              { id: 'uncaught', label: 'Uncaught' },
+              { id: 'inside', label: 'Inside Circle' }
+            ].map(f => `
+              <button onclick="STATE.nearbyFilter='${f.id}'; renderMainViewport();"
+                      class="px-3 py-1.5 rounded-xl text-xs font-bold border ${STATE.nearbyFilter === f.id ? 'bg-navy-900 text-white border-navy-900' : 'bg-white text-slate-600 border-slate-200'}">
+                ${f.label}
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Sorted List -->
+          <div class="space-y-2.5 pb-4">
+            ${sorted.length === 0 ? `
+              <div class="bg-white rounded-2xl p-6 text-center border border-slate-200">
+                <p class="text-sm font-bold text-slate-700">No places match this filter right now.</p>
+                <p class="text-xs text-slate-500 mt-1">Tap on the Map tab to walk closer to a target circle!</p>
+              </div>
+            ` : sorted.map(({ place, dist }) => {
+              const typeInfo = PLACE_TYPES[place.type] || PLACE_TYPES.street;
+              const rarity = RARITY_CONFIG[place.rarity];
+              const isInside = dist <= place.radius;
+
+              return `
+                <div onclick="openPlaceModal('${place.id}')" class="bg-white hover:bg-tealbrand-50/40 rounded-2xl p-3 border-2 ${isInside && !place.caught ? 'border-emerald-500 shadow-md' : 'border-slate-200'} flex items-center justify-between gap-3 cursor-pointer transition">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div style="background-color: ${place.caught ? '#0F766E' : rarity.pinHex}" class="w-11 h-11 rounded-2xl border-2 border-navy-900 text-white flex items-center justify-center text-lg shrink-0 relative">
+                      ${typeInfo.icon}
+                      ${place.caught ? `<span class="w-4 h-4 rounded-full bg-emerald-400 border border-navy-900 text-navy-900 text-[9px] font-black flex items-center justify-center absolute -top-1 -right-1">✓</span>` : ''}
+                    </div>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md ${rarity.bg} ${rarity.text}">${place.rarity}</span>
+                        <span class="text-[11px] font-bold text-slate-500 truncate">${place.district}</span>
+                      </div>
+                      <h3 class="font-bold text-sm text-navy-900 truncate mt-0.5">${place.name}</h3>
+                      <p class="text-[11px] font-semibold ${isInside ? 'text-emerald-600' : 'text-slate-500'}">
+                        ${isInside ? `✓ Inside ${place.radius}m circle (${dist}m)` : `📍 ${formatDistance(dist)} away`}
+                      </p>
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <span class="font-game font-bold text-sm text-coral-600">+${place.points} pt${place.points > 1 ? 's' : ''}</span>
+                    <div class="mt-1">
+                      ${place.caught
+                        ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800">Caught</span>`
+                        : isInside
+                          ? `<span class="text-[10px] font-extrabold px-2 py-1 rounded-lg bg-coral-500 text-white">Verify</span>`
+                          : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600">Inspect</span>`
+                      }
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. VIEW 3: IN-APP VERIFICATION CAMERA & AI PIPELINE (Pages 4, 5, 12)
+    // =========================================================================
+    let activeWebcamStream = null;
+
+    function stopWebcamIfRunning() {
+      if (activeWebcamStream) {
+        activeWebcamStream.getTracks().forEach(t => t.stop());
+        activeWebcamStream = null;
+      }
+      STATE.cameraMode = 'sim';
+    }
+
+    async function enableLiveWebcam() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        activeWebcamStream = stream;
+        STATE.cameraMode = 'webcam';
+        renderMainViewport();
+        setTimeout(() => {
+          const vid = document.getElementById('live-webcam-video');
+          if (vid) vid.srcObject = stream;
+        }, 50);
+      } catch (err) {
+        showToast('Camera unavailable in this preview — using Interactive Viewfinder!', 'amber');
+      }
+    }
+
+    function renderCheckInView() {
+      const insideList = getInsidePlaces();
+      let targetItem = null;
+
+      if (STATE.selectedPlaceId) {
+        const chosen = PLACES.find(p => p.id === STATE.selectedPlaceId);
+        if (chosen) {
+          const dist = getDistanceMeters(chosen);
+          if (dist <= chosen.radius) targetItem = { place: chosen, distance: dist };
+        }
+      }
+      if (!targetItem && insideList.length > 0) {
+        targetItem = insideList.find(i => !i.place.caught) || insideList[0];
+      }
+
+      // If player is NOT inside any GPS circle -> Locked State (Page 12 rule)
+      if (!targetItem) {
+        const nearest = getNearestPlace();
+        return `
+          <div class="p-4 flex flex-col items-center justify-center h-full text-center">
+            <div class="w-20 h-20 rounded-3xl bg-slate-200 border-4 border-navy-900 flex items-center justify-center text-4xl mb-4 shadow">
+              🔒
+            </div>
+            <h2 class="font-game text-2xl font-bold text-navy-900">Camera Locked</h2>
+            <p class="text-xs text-slate-600 max-w-xs mt-1.5 leading-relaxed">
+              Nobody can collect a place from their bedroom! Walk inside a place's GPS circle (50m–150m) to unlock the in-app verification camera.
+            </p>
+
+            ${nearest ? `
+              <div class="w-full bg-white border-2 border-tealbrand-200 rounded-2xl p-3.5 mt-5 text-left shadow-sm">
+                <div class="flex items-center justify-between text-xs font-bold">
+                  <span class="text-tealbrand-700">Nearest Uncollected Target</span>
+                  <span class="text-coral-600">${formatDistance(nearest.distance)} left</span>
+                </div>
+                <h3 class="font-bold text-base text-navy-900 mt-1">${nearest.place.name}</h3>
+                <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden mt-2">
+                  <div class="bg-tealbrand-500 h-full rounded-full" style="width: ${Math.max(8, Math.min(95, 100 - nearest.distance / 15))}%"></div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 mt-3">
+                  <button onclick="switchTab('map')" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-900 font-bold text-xs">
+                    🗺️ View Map
+                  </button>
+                  <button onclick="walkToPlace('${nearest.place.id}')" class="py-2.5 rounded-xl bg-tealbrand-600 hover:bg-tealbrand-700 text-white font-extrabold text-xs shadow game-btn">
+                    🚶 Walk There (Demo)
+                  </button>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      const { place, distance } = targetItem;
+      const typeInfo = PLACE_TYPES[place.type] || PLACE_TYPES.street;
+
+      // Show Verification Result Screen if just completed
+      if (STATE.lastVerificationResult) {
+        const res = STATE.lastVerificationResult;
+        const badgeStyles = {
+          verified: 'bg-emerald-500 text-white border-emerald-700',
+          pending:  'bg-amber-400 text-navy-900 border-amber-600',
+          rejected: 'bg-rose-600 text-white border-rose-800'
+        };
+        const titles = {
+          verified: '✅ AUTO-VERIFIED!',
+          pending:  '⏳ PENDING REVIEW',
+          rejected: '❌ TRY AGAIN'
+        };
+
+        return `
+          <div class="p-4 space-y-3">
+            <div class="rounded-3xl border-4 border-navy-900 p-4 text-center shadow-lg ${res.outcome === 'verified' ? 'bg-emerald-50' : res.outcome === 'pending' ? 'bg-amber-50' : 'bg-rose-50'}">
+              <span class="inline-block px-3 py-1 rounded-full text-xs font-black border-2 ${badgeStyles[res.outcome]}">
+                ${titles[res.outcome]}
+              </span>
+              <h2 class="font-game text-2xl font-bold text-navy-900 mt-2">${place.name}</h2>
+              <p class="text-xs font-semibold text-slate-600 mt-0.5">${res.summary}</p>
+
+              <!-- AI Confidence Meter (90%+ / 50-89% / <50% from Page 4) -->
+              <div class="mt-3 bg-white rounded-2xl p-3 border border-slate-200 text-left">
+                <div class="flex items-center justify-between text-xs font-extrabold">
+                  <span>Server AI Confidence Score</span>
+                  <span class="${res.score >= 90 ? 'text-emerald-600' : res.score >= 50 ? 'text-amber-600' : 'text-rose-600'}">${res.score}%</span>
+                </div>
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden mt-1.5 relative">
+                  <div class="h-full rounded-full transition-all duration-500 ${res.score >= 90 ? 'bg-emerald-500' : res.score >= 50 ? 'bg-amber-400' : 'bg-rose-500'}" style="width: ${res.score}%"></div>
+                </div>
+                <div class="flex justify-between text-[9px] font-bold text-slate-400 mt-1">
+                  <span>&lt;50% Reject</span>
+                  <span>50-89% Review</span>
+                  <span>90%+ Instant</span>
+                </div>
+
+                <!-- 2-Layer Verification Checklist -->
+                <div class="mt-3 space-y-1.5 text-[11px] font-semibold border-t border-slate-100 pt-2">
+                  <div class="flex justify-between">
+                    <span class="text-slate-600">Layer 1 · GPS Circle (${distance}m ≤ ${place.radius}m)</span>
+                    <span class="text-emerald-600 font-bold">PASS (±${STATE.player.accuracy}m)</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-slate-600">Layer 1 · Travel Speed &amp; Timestamp</span>
+                    <span class="text-emerald-600 font-bold">PASS (0s delta)</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-slate-600">Layer 2 · pHash Anti-Duplicate</span>
+                    <span class="${res.outcome === 'rejected' && STATE.simCondition === 'mismatch' ? 'text-rose-600' : 'text-emerald-600'} font-bold">
+                      ${res.outcome === 'rejected' && STATE.simCondition === 'mismatch' ? 'FLAGGED' : 'UNIQUE CAMERA SHOT'}
+                    </span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-slate-600">Layer 2 · ${typeInfo.checks.join(' & ')}</span>
+                    <span class="${res.score >= 90 ? 'text-emerald-600' : res.score >= 50 ? 'text-amber-600' : 'text-rose-600'} font-bold">${res.detail}</span>
+                  </div>
+                </div>
+              </div>
+
+              ${res.outcome === 'verified' ? `
+                <div class="mt-3 bg-navy-900 text-white rounded-2xl p-3 flex items-center justify-around">
+                  <div>
+                    <div class="text-[10px] text-tealbrand-300 font-bold uppercase">Verified Points</div>
+                    <div class="font-game text-xl font-bold text-amber-300">+${res.pointsAwarded} pts</div>
+                  </div>
+                  <div class="h-8 w-px bg-slate-700"></div>
+                  <div>
+                    <div class="text-[10px] text-tealbrand-300 font-bold uppercase">League XP</div>
+                    <div class="font-game text-xl font-bold text-emerald-400">+${res.leagueXPAwarded} XP</div>
+                  </div>
+                </div>
+              ` : ''}
+
+              <div class="mt-4 grid grid-cols-2 gap-2">
+                <button onclick="STATE.lastVerificationResult=null; renderMainViewport();" class="py-3 rounded-2xl bg-white border-2 border-navy-900 text-navy-900 font-extrabold text-xs game-btn">
+                  ${res.outcome === 'verified' ? '📷 Camera' : '🔄 Retake Photo'}
+                </button>
+                <button onclick="switchTab('${res.outcome === 'verified' ? 'placedex' : 'map'}')" class="py-3 rounded-2xl bg-tealbrand-600 text-white font-extrabold text-xs shadow game-btn">
+                  ${res.outcome === 'verified' ? '📖 View PlaceDex' : '🗺️ Back to Map'}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // Active In-App Camera Viewfinder
+      return `
+        <div class="p-3.5 space-y-2.5">
+          <!-- Target Strip -->
+          <div class="bg-white border-2 border-tealbrand-600 rounded-2xl px-3 py-2 flex items-center justify-between">
+            <div class="min-w-0">
+              <span class="text-[10px] font-extrabold uppercase text-emerald-600">✓ GPS Locked (${distance}m inside ${place.radius}m circle)</span>
+              <h2 class="font-bold text-sm text-navy-900 truncate">${place.name}</h2>
+            </div>
+            <span class="text-xs font-extrabold px-2 py-1 rounded-xl bg-coral-100 text-coral-600 shrink-0">+${place.points} pts</span>
+          </div>
+
+          <!-- Camera Viewfinder Container (No gallery uploads allowed!) -->
+          <div class="relative rounded-[26px] border-4 border-navy-900 overflow-hidden bg-navy-900 aspect-[4/3] shadow-xl">
+            ${STATE.cameraMode === 'webcam' ? `
+              <video id="live-webcam-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+            ` : `
+              <!-- Simulated Live Camera Feed matching chosen condition -->
+              <div class="w-full h-full relative transition-all duration-300 ${STATE.simCondition === 'lowlight' ? 'brightness-50 contrast-75 blur-[1px]' : STATE.simCondition === 'mismatch' ? 'hue-rotate-180 saturate-50' : ''}">
+                ${STATE.simCondition === 'mismatch'
+                  ? `<div class="w-full h-full bg-slate-800 flex flex-col items-center justify-center text-white p-4 text-center">
+                      <span class="text-5xl mb-2">🛋️</span>
+                      <p class="text-xs font-bold text-rose-300">Indoor / Unrelated Scene or Screenshot</p>
+                      <p class="text-[10px] text-slate-400 mt-1">No matching landmark or OCR sign detected</p>
+                    </div>`
+                  : getPlaceReferenceSVG(place.svgKey, place.name)
+                }
+              </div>
+            `}
+
+            <!-- Framing Reticle & Anti-Cheat HUD -->
+            <div class="absolute inset-0 pointer-events-none p-3 flex flex-col justify-between">
+              <div class="flex items-center justify-between text-[10px] font-mono font-bold text-white">
+                <span class="bg-black/60 px-2 py-0.5 rounded-md">LIVE CAPTURE · NO GALLERY</span>
+                <span class="bg-emerald-600/90 px-2 py-0.5 rounded-md">GPS ±${STATE.player.accuracy}m</span>
+              </div>
+
+              <!-- Corner Framing Brackets -->
+              <div class="mx-auto w-4/5 h-3/5 border-2 border-dashed border-white/80 rounded-2xl flex items-center justify-center">
+                <span class="bg-black/55 text-white text-[10px] font-bold px-2.5 py-1 rounded-full text-center max-w-[90%]">
+                  Frame: ${typeInfo.prompt}
+                </span>
+              </div>
+
+              <div class="text-center">
+                <span class="bg-black/65 text-tealbrand-300 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                  AI Checks: ${typeInfo.checks.join(' · ')} · pHash
+                </span>
+              </div>
+            </div>
+
+            <!-- AI Verification Scanning Overlay -->
+            ${STATE.isVerifying ? `
+              <div class="absolute inset-0 bg-navy-900/85 backdrop-blur-xs flex flex-col items-center justify-center text-white p-4 z-20">
+                <div class="w-full h-1 bg-tealbrand-400 shadow-[0_0_15px_#2DD4BF] absolute left-0 scan-line"></div>
+                <div class="w-12 h-12 rounded-2xl bg-tealbrand-500/20 border-2 border-tealbrand-400 flex items-center justify-center text-2xl animate-spin mb-3">⚙️</div>
+                <p class="font-game text-lg font-bold text-tealbrand-300">Running GPS + AI Check...</p>
+                <p id="verify-step-label" class="text-xs text-slate-300 mt-1">Checking GPS circle, timestamp &amp; pHash...</p>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Demo Shot Simulator Controls (Test all 3 AI outcomes from Page 4!) -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-2.5">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[10px] font-extrabold uppercase text-slate-500">Test AI Verification Outcome (Page 4)</span>
+              ${STATE.cameraMode === 'sim'
+                ? `<button onclick="enableLiveWebcam()" class="text-[10px] font-bold text-tealbrand-700 underline">Use Real Webcam</button>`
+                : `<button onclick="stopWebcamIfRunning(); renderMainViewport();" class="text-[10px] font-bold text-coral-600 underline">Back to Sim View</button>`
+              }
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button onclick="STATE.simCondition='clear'; renderMainViewport();"
+                      class="py-1.5 px-2 rounded-xl text-[10px] font-extrabold border ${STATE.simCondition === 'clear' ? 'bg-emerald-100 text-emerald-900 border-emerald-500' : 'bg-slate-50 text-slate-600 border-slate-200'}">
+                ☀️ Clear (90%+)
+              </button>
+              <button onclick="STATE.simCondition='lowlight'; renderMainViewport();"
+                      class="py-1.5 px-2 rounded-xl text-[10px] font-extrabold border ${STATE.simCondition === 'lowlight' ? 'bg-amber-100 text-amber-900 border-amber-500' : 'bg-slate-50 text-slate-600 border-slate-200'}">
+                🌙 Dim (50-89%)
+              </button>
+              <button onclick="STATE.simCondition='mismatch'; renderMainViewport();"
+                      class="py-1.5 px-2 rounded-xl text-[10px] font-extrabold border ${STATE.simCondition === 'mismatch' ? 'bg-rose-100 text-rose-900 border-rose-500' : 'bg-slate-50 text-slate-600 border-slate-200'}">
+                🚫 Fake (&lt;50%)
+              </button>
+            </div>
+          </div>
+
+          <!-- Shutter Button -->
+          <button onclick="captureAndVerify('${place.id}')" ${STATE.isVerifying ? 'disabled' : ''}
+                  class="w-full py-3.5 rounded-2xl bg-coral-500 hover:bg-coral-600 text-white font-extrabold text-sm border-[3px] border-navy-900 shadow-lg flex items-center justify-center gap-2 game-btn">
+            <span class="text-lg">📸</span>
+            <span>Take Photo &amp; Verify Place</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function captureAndVerify(placeId) {
+      if (STATE.isVerifying) return;
+      const place = PLACES.find(p => p.id === placeId);
+      if (!place) return;
+
+      playTone('shutter');
+      STATE.isVerifying = true;
+      renderMainViewport();
+
+      setTimeout(() => {
+        const lbl = document.getElementById('verify-step-label');
+        if (lbl) lbl.textContent = 'Running OCR sign reader & reference similarity...';
+      }, 850);
+
+      // 2-3 second server verification simulation (Page 3 & 4)
+      setTimeout(() => {
+        STATE.isVerifying = false;
+        let score = 96;
+        let outcome = 'verified';
+        let summary = 'GPS match + high-confidence AI sign & landmark verification!';
+        let detail = 'OCR + Similarity 96%';
+
+        if (STATE.simCondition === 'lowlight') {
+          score = 74;
+          outcome = 'pending';
+          summary = 'Held for moderator / trusted player review due to dim lighting.';
+          detail = 'Low contrast (74%)';
+        } else if (STATE.simCondition === 'mismatch') {
+          score = 26;
+          outcome = 'rejected';
+          summary = 'Rejected: Photo does not match target sign or failed pHash check.';
+          detail = 'No sign match (26%)';
+        }
+
+        let pointsAwarded = 0;
+        let leagueXPAwarded = 0;
+
+        if (outcome === 'verified') {
+          if (place.caught) {
+            // No farming rule (Page 6)
+            pointsAwarded = 0;
+            leagueXPAwarded = 0;
+            summary = 'Verified! (Already collected earlier — 0 duplicate points).';
+          } else {
+            let base = place.points;
+            if (place.firstVisitor) base *= 2;
+            const districtBonus = !STATE.user.visitedDistricts.includes(place.district) ? 1 : 0;
+            const typeBonus = !STATE.user.visitedTypes.includes(place.type) ? 1 : 0;
+
+            pointsAwarded = base + districtBonus + typeBonus;
+            leagueXPAwarded = pointsAwarded * 10;
+
+            // Co-hunt +25% league XP bonus (Page 10)
+            if (STATE.coHunt.active && STATE.coHunt.placeId === place.id) {
+              leagueXPAwarded = Math.round(leagueXPAwarded * 1.25);
+              STATE.coHunt.active = false;
+            }
+
+            // Daily mission bonus (+3 League XP)
+            if (!STATE.user.dailyTypesCaughtToday.includes(place.type)) {
+              STATE.user.dailyTypesCaughtToday.push(place.type);
+              if (STATE.user.dailyTypesCaughtToday.length >= 2 && !STATE.user.dailyMissionCompleted) {
+                STATE.user.dailyMissionCompleted = true;
+                leagueXPAwarded += 3;
+                showToast('🎯 Daily Mission Complete! +3 Bonus League XP!', 'amber');
+              }
+            }
+
+            place.caught = true;
+            place.pending = false;
+            place.caughtDate = '2026-12-11';
+            place.caughtScore = score;
+
+            if (!STATE.user.visitedDistricts.includes(place.district)) {
+              STATE.user.visitedDistricts.push(place.district);
+            }
+            if (!STATE.user.visitedTypes.includes(place.type)) {
+              STATE.user.visitedTypes.push(place.type);
+            }
+
+            STATE.user.verifiedPoints += pointsAwarded;
+            STATE.user.leagueXP += leagueXPAwarded;
+          }
+          playTone('success');
+          triggerConfetti();
+        } else if (outcome === 'pending') {
+          if (!place.caught) {
+            place.pending = true;
+            STATE.user.pendingPoints += place.points;
+          }
+          playTone('pending');
+        } else {
+          playTone('error');
+        }
+
+        STATE.lastVerificationResult = {
+          outcome,
+          score,
+          summary,
+          detail,
+          pointsAwarded,
+          leagueXPAwarded
+        };
+
+        stopWebcamIfRunning();
+        updateHeaderAndNav();
+        renderMainViewport();
+      }, 1900);
+    }
+
+    // =========================================================================
+    // 10. VIEW 4: PLACEDEX COLLECTION (Page 7)
+    // =========================================================================
+    function renderPlaceDexView() {
+      const totalCaught = PLACES.filter(p => p.caught).length;
+      const totalPlaces = PLACES.length;
+      const pct = Math.round((totalCaught / totalPlaces) * 100);
+
+      // Group places either by Type or by District
+      const groups = {};
+      PLACES.forEach(p => {
+        const key = STATE.placeDexGroup === 'type' ? p.type : p.district;
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(p);
+      });
+
+      return `
+        <div class="p-3.5 space-y-3 pb-6">
+          <!-- PlaceDex Header & Completion Meter -->
+          <div class="bg-white rounded-3xl p-3.5 border-2 border-navy-900 shadow-sm">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="font-game text-xl font-bold text-navy-900">Hong Kong PlaceDex</h2>
+                <p class="text-xs text-slate-500">Every real place collected in your index</p>
+              </div>
+              <div class="text-right">
+                <span class="font-game text-xl font-bold text-tealbrand-700">${totalCaught}/${totalPlaces}</span>
+                <p class="text-[10px] font-bold text-slate-400">${pct}% Complete</p>
+              </div>
+            </div>
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden mt-2.5 border border-slate-200">
+              <div class="h-full bg-gradient-to-r from-tealbrand-500 to-emerald-400 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+
+            <!-- Browse By Type / By District Toggle + Data-Driven Admin Add Button (Page 5 & 7) -->
+            <div class="mt-3 flex items-center justify-between gap-2">
+              <div class="flex bg-slate-100 p-1 rounded-xl">
+                <button onclick="STATE.placeDexGroup='type'; renderMainViewport();"
+                        class="px-3 py-1 rounded-lg text-xs font-extrabold ${STATE.placeDexGroup === 'type' ? 'bg-white text-navy-900 shadow-xs' : 'text-slate-500'}">
+                  By Type
+                </button>
+                <button onclick="STATE.placeDexGroup='district'; renderMainViewport();"
+                        class="px-3 py-1 rounded-lg text-xs font-extrabold ${STATE.placeDexGroup === 'district' ? 'bg-white text-navy-900 shadow-xs' : 'text-slate-500'}">
+                  By District
+                </button>
+              </div>
+
+              <button onclick="openAddDataModal()" class="text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl bg-tealbrand-50 hover:bg-tealbrand-100 text-tealbrand-800 border border-tealbrand-300 game-btn">
+                + Add Type/Place
+              </button>
+            </div>
+          </div>
+
+          <!-- Grouped PlaceDex Cards -->
+          ${Object.entries(groups).map(([groupKey, items]) => {
+            const caughtInGroup = items.filter(i => i.caught).length;
+            const typeMeta = STATE.placeDexGroup === 'type' ? (PLACE_TYPES[groupKey] || { icon: '📍', name: groupKey }) : null;
+            const title = STATE.placeDexGroup === 'type' ? `${typeMeta.icon} ${typeMeta.name}s` : `📍 ${groupKey}`;
+            const setDone = caughtInGroup === items.length;
+
+            return `
+              <div class="space-y-2">
+                <div class="flex items-center justify-between px-1">
+                  <h3 class="font-bold text-xs uppercase tracking-wide text-navy-800">${title}</h3>
+                  <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full ${setDone ? 'bg-amber-200 text-amber-900' : 'bg-slate-200 text-slate-700'}">
+                    ${setDone ? '★ Set Bonus!' : `${caughtInGroup} / ${items.length}`}
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                  ${items.map(place => {
+                    const rarity = RARITY_CONFIG[place.rarity];
+                    const typeInfo = PLACE_TYPES[place.type] || PLACE_TYPES.street;
+
+                    if (place.caught) {
+                      return `
+                        <div onclick="openPlaceModal('${place.id}')" class="bg-white rounded-2xl border-2 border-tealbrand-600 overflow-hidden shadow-sm cursor-pointer hover:scale-[1.01] transition">
+                          <div class="h-20 w-full relative">
+                            ${getPlaceReferenceSVG(place.svgKey, place.name)}
+                            <span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-emerald-500 text-white text-[9px] font-black shadow">✓ AI ${place.caughtScore}%</span>
+                          </div>
+                          <div class="p-2.5">
+                            <div class="flex items-center justify-between text-[10px] font-bold">
+                              <span class="${rarity.text}">${place.rarity}</span>
+                              <span class="text-slate-400">${place.caughtDate}</span>
+                            </div>
+                            <h4 class="font-bold text-xs text-navy-900 truncate mt-0.5">${place.name}</h4>
+                          </div>
+                        </div>
+                      `;
+                    } else {
+                      // Silhouette card for missing places (Page 7)
+                      return `
+                        <div onclick="openPlaceModal('${place.id}')" class="bg-slate-200/80 rounded-2xl border-2 border-dashed border-slate-400 overflow-hidden cursor-pointer hover:bg-slate-200 transition">
+                          <div class="h-20 w-full bg-slate-300/80 flex flex-col items-center justify-center relative">
+                            <span class="text-3xl opacity-35 grayscale">${typeInfo.icon}</span>
+                            ${place.pending ? `<span class="mt-1 px-2 py-0.5 rounded-full bg-amber-300 text-navy-900 text-[9px] font-extrabold">⏳ Pending Review</span>` : `<span class="text-[9px] font-extrabold text-slate-500 uppercase mt-1">Undiscovered</span>`}
+                          </div>
+                          <div class="p-2.5">
+                            <div class="flex items-center justify-between text-[10px] font-bold text-slate-500">
+                              <span>${place.rarity}</span>
+                              <span>+${place.points} pt${place.points > 1 ? 's' : ''}</span>
+                            </div>
+                            <h4 class="font-bold text-xs text-slate-600 truncate mt-0.5">${place.name}</h4>
+                          </div>
+                        </div>
+                      `;
+                    }
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 11. VIEW 5: RANKS — LEADERBOARDS, WEEKLY LEAGUES & FRIENDS (Pages 9-12)
+    // =========================================================================
+    function renderRanksView() {
+      return `
+        <div class="p-3.5 space-y-3 pb-6">
+          <!-- Three Views in One Tab (Page 12) -->
+          <div class="grid grid-cols-3 gap-1.5 bg-white p-1.5 rounded-2xl border-2 border-navy-900 shadow-xs">
+            ${[
+              { id: 'leaderboards', label: '🏅 Boards' },
+              { id: 'leagues',      label: '🛡️ Leagues' },
+              { id: 'friends',      label: '👯 Friends' }
+            ].map(t => `
+              <button onclick="STATE.rankSubtab='${t.id}'; renderMainViewport();"
+                      class="py-2 rounded-xl text-xs font-extrabold transition ${STATE.rankSubtab === t.id ? 'bg-tealbrand-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'}">
+                ${t.label}
+              </button>
+            `).join('')}
+          </div>
+
+          ${STATE.rankSubtab === 'leaderboards' ? renderLeaderboardsSubtab() : ''}
+          ${STATE.rankSubtab === 'leagues'      ? renderLeaguesSubtab()      : ''}
+          ${STATE.rankSubtab === 'friends'      ? renderFriendsSubtab()      : ''}
+        </div>
+      `;
+    }
+
+    function renderLeaderboardsSubtab() {
+      // Four boards: Weekly, Global All-Time, Friends, District (Page 9)
+      const boards = [
+        { id: 'weekly',   label: 'Weekly' },
+        { id: 'global',   label: 'Global' },
+        { id: 'friends',  label: 'Friends' },
+        { id: 'district', label: 'District' }
+      ];
+
+      let rows = [];
+      if (STATE.leaderboardBoard === 'weekly') {
+        rows = [
+          { name: STATE.user.username, avatar: STATE.user.avatar, div: STATE.user.division, score: STATE.user.leagueXP, unit: 'XP', isMe: true },
+          ...STATE.leagueOpponents.map(o => ({ name: o.name, avatar: o.avatar, div: 'Gold', score: o.xp, unit: 'XP', isMe: false }))
+        ];
+      } else if (STATE.leaderboardBoard === 'global') {
+        rows = [
+          { name: 'Mei', avatar: '🎧', div: 'Platinum', score: 112, unit: 'pts', isMe: false },
+          { name: 'LantauKing', avatar: '⛰️', div: 'Diamond', score: 94, unit: 'pts', isMe: false },
+          { name: 'Ava', avatar: '🧢', div: 'Gold', score: 68, unit: 'pts', isMe: false },
+          { name: 'ChanKai', avatar: '👓', div: 'Gold', score: 51, unit: 'pts', isMe: false },
+          { name: 'Toby', avatar: '🎒', div: 'Silver', score: 34, unit: 'pts', isMe: false },
+          { name: STATE.user.username, avatar: STATE.user.avatar, div: STATE.user.division, score: STATE.user.verifiedPoints, unit: 'pts', isMe: true },
+        ];
+      } else if (STATE.leaderboardBoard === 'friends') {
+        rows = [
+          { name: STATE.user.username, avatar: STATE.user.avatar, div: STATE.user.division, score: STATE.user.verifiedPoints, unit: 'pts', isMe: true },
+          ...STATE.friends.map(f => ({ name: f.name, avatar: f.avatar, div: f.division, score: f.points, unit: 'pts', isMe: false }))
+        ];
+      } else {
+        rows = [
+          { name: 'Ava', avatar: '🧢', div: 'Gold', score: 68, unit: 'pts', isMe: false },
+          { name: 'CentralRunner', avatar: '🚇', div: 'Silver', score: 29, unit: 'pts', isMe: false },
+          { name: STATE.user.username, avatar: STATE.user.avatar, div: STATE.user.division, score: STATE.user.verifiedPoints, unit: 'pts', isMe: true },
+        ];
+      }
+
+      rows.sort((a, b) => b.score - a.score);
+
+      return `
+        <div class="space-y-3">
+          <div class="flex gap-1.5">
+            ${boards.map(b => `
+              <button onclick="STATE.leaderboardBoard='${b.id}'; renderMainViewport();"
+                      class="flex-1 py-1.5 rounded-xl text-[11px] font-extrabold border ${STATE.leaderboardBoard === b.id ? 'bg-navy-900 text-white border-navy-900' : 'bg-white text-slate-600 border-slate-200'}">
+                ${b.label}
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="bg-white rounded-3xl border-2 border-slate-200 overflow-hidden divide-y divide-slate-100">
+            ${rows.map((r, idx) => `
+              <div class="px-3.5 py-2.5 flex items-center justify-between ${r.isMe ? 'bg-tealbrand-50/90' : ''}">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-6 h-6 rounded-lg ${idx === 0 ? 'bg-amber-400 text-navy-900' : idx === 1 ? 'bg-slate-300 text-navy-900' : idx === 2 ? 'bg-amber-700 text-white' : 'bg-slate-100 text-slate-600'} text-xs font-black flex items-center justify-center">
+                    ${idx + 1}
+                  </span>
+                  <span class="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-base">${r.avatar}</span>
+                  <div>
+                    <p class="text-xs font-extrabold text-navy-900">${r.name}</p>
+                    <span class="text-[10px] font-bold text-tealbrand-700">${r.div} Division</span>
+                  </div>
+                </div>
+                <span class="font-game font-bold text-sm text-navy-900">${r.score} ${r.unit}</span>
+              </div>
+            `).join('')}
+          </div>
+          <p class="text-[11px] text-center text-slate-500">Only server-verified check-ins count toward leaderboards.</p>
+        </div>
+      `;
+    }
+
+    function renderLeaguesSubtab() {
+      // Weekly League table with Promotion (top 2) & Relegation (bottom 3) zones (Page 10 & 11)
+      const table = [
+        { name: STATE.user.username, avatar: STATE.user.avatar, xp: STATE.user.leagueXP, trend: '+25', isMe: true },
+        ...STATE.leagueOpponents.map(o => ({ ...o, isMe: false }))
+      ].sort((a, b) => b.xp - a.xp);
+
+      return `
+        <div class="space-y-3">
+          <!-- Division Banner -->
+          <div class="bg-gradient-to-r from-amber-500 to-amber-400 rounded-3xl p-3.5 border-2 border-navy-900 text-navy-900 shadow-sm">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-[10px] font-black uppercase bg-white/80 px-2 py-0.5 rounded-full">Weekly League · Week 50</span>
+                <h3 class="font-game text-xl font-bold mt-1">🥇 ${STATE.user.division} Division</h3>
+              </div>
+              <div class="text-right">
+                <span class="text-[10px] font-extrabold uppercase block">Resets Sun 23:59</span>
+                <span class="font-mono font-black text-sm">2d 06h 46m</span>
+              </div>
+            </div>
+            <div class="mt-2 flex gap-1 text-[10px] font-extrabold">
+              <span class="px-2 py-0.5 rounded-md bg-white/40">Bronze</span>
+              <span class="px-2 py-0.5 rounded-md bg-white/40">Silver</span>
+              <span class="px-2 py-0.5 rounded-md bg-navy-900 text-amber-300">Gold ★</span>
+              <span class="px-2 py-0.5 rounded-md bg-white/40">Platinum</span>
+              <span class="px-2 py-0.5 rounded-md bg-white/40">Diamond</span>
+            </div>
+          </div>
+
+          <!-- League Table -->
+          <div class="bg-white rounded-3xl border-2 border-slate-200 overflow-hidden divide-y divide-slate-100">
+            ${table.map((row, idx) => {
+              const isPromo = idx < 2;
+              const isReleg = idx >= table.length - 3;
+              return `
+                <div class="px-3.5 py-2.5 flex items-center justify-between ${row.isMe ? 'bg-tealbrand-50' : isPromo ? 'bg-emerald-50/50' : isReleg ? 'bg-rose-50/40' : ''}">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-6 h-6 rounded-full text-xs font-black flex items-center justify-center ${isPromo ? 'bg-emerald-500 text-white' : isReleg ? 'bg-rose-500 text-white' : 'bg-slate-200 text-slate-700'}">
+                      ${idx + 1}
+                    </span>
+                    <span class="text-base">${row.avatar}</span>
+                    <div>
+                      <p class="text-xs font-extrabold text-navy-900">${row.name}</p>
+                      <span class="text-[10px] font-bold ${isPromo ? 'text-emerald-700' : isReleg ? 'text-rose-600' : 'text-slate-400'}">
+                        ${isPromo ? '▲ Promotion Zone (Platinum)' : isReleg ? '▼ Relegation Zone' : 'Safe Zone'}
+                      </span>
+                    </div>
+                  </div>
+                  <div class="text-right">
+                    <span class="font-game font-bold text-sm text-navy-900">${row.xp} XP</span>
+                    <span class="block text-[10px] font-bold ${row.trend.startsWith('+') ? 'text-emerald-600' : 'text-rose-500'}">${row.trend}</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFriendsSubtab() {
+      const coHuntPlace = PLACES.find(p => p.id === STATE.coHunt.placeId);
+
+      return `
+        <div class="space-y-3">
+          <!-- Friend Code Card (Page 10) -->
+          <div class="bg-tealbrand-700 text-white rounded-3xl p-3.5 border-2 border-navy-900 shadow-sm">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-[10px] font-bold uppercase text-tealbrand-200">Your Friend Code (No live GPS shared)</p>
+                <p class="font-mono text-lg font-black tracking-wider mt-0.5" id="my-friend-code">${STATE.user.friendCode}</p>
+              </div>
+              <button onclick="copyFriendCode()" class="bg-coral-500 hover:bg-coral-600 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl border-2 border-navy-900 shadow game-btn">
+                COPY
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Co-Hunt Banner (Page 10 Right Phone) -->
+          ${coHuntPlace && !coHuntPlace.caught ? `
+            <div class="bg-purple-50 border-2 border-purple-400 rounded-3xl p-3.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-purple-600 text-white">👯 Co-Hunt Invite · +25% League XP</span>
+                <span class="text-[11px] font-bold text-purple-800">w/ ${STATE.coHunt.friendName}</span>
+              </div>
+              <h4 class="font-bold text-sm text-navy-900 mt-1.5">Target: ${coHuntPlace.name}</h4>
+              <p class="text-[11px] text-slate-600 mt-0.5">Verify within 30 mins of Ava to earn +25% weekly league XP!</p>
+              <button onclick="walkToPlace('${coHuntPlace.id}'); switchTab('map');" class="mt-2.5 w-full py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold shadow game-btn">
+                📍 Go to Co-Hunt Pin
+              </button>
+            </div>
+          ` : ''}
+
+          <!-- Friends List with Compare PlaceDex -->
+          <div class="space-y-2">
+            <h3 class="font-bold text-xs uppercase tracking-wide text-navy-800 px-1">Friends (${STATE.friends.length})</h3>
+            ${STATE.friends.map(f => `
+              <div class="bg-white rounded-2xl p-3 border border-slate-200 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-10 h-10 rounded-2xl bg-tealbrand-100 border border-tealbrand-300 flex items-center justify-center text-lg shrink-0">${f.avatar}</span>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-extrabold text-xs text-navy-900">${f.name}</span>
+                      <span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-coral-100 text-coral-600">Lv.${f.level}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 truncate">${f.lastCatch}</p>
+                  </div>
+                </div>
+                <button onclick="openCompareModal('${f.id}')" class="shrink-0 bg-tealbrand-50 hover:bg-tealbrand-100 text-tealbrand-800 border border-tealbrand-300 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl game-btn">
+                  Compare Dex
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function copyFriendCode() {
+      const code = STATE.user.friendCode;
+      const tempInput = document.createElement('input');
+      tempInput.value = code;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Copied Friend Code: ${code}`, 'teal');
+      } catch (e) {
+        showToast(`Friend Code: ${code}`, 'teal');
+      }
+      document.body.removeChild(tempInput);
+      playTone('tap');
+    }
+
+    // =========================================================================
+    // 12. UTILITY MODALS (Compare PlaceDex, Profile/Account, Add Type/Place, Intro)
+    // =========================================================================
+    function openCompareModal(friendId) {
+      playTone('tap');
+      const friend = STATE.friends.find(f => f.id === friendId);
+      if (!friend) return;
+
+      const myCaughtIds = new Set(PLACES.filter(p => p.caught).map(p => p.id));
+      const friendHasThatINeed = PLACES.filter(p => friend.caughtIds.includes(p.id) && !myCaughtIds.has(p.id));
+
+      const modal = document.getElementById('utility-modal');
+      const content = document.getElementById('utility-modal-content');
+      content.innerHTML = `
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-game text-lg font-bold text-navy-900">Compare PlaceDex: You vs ${friend.name}</h3>
+          <button onclick="closeUtilityModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2 mb-3 text-center">
+          <div class="bg-tealbrand-50 rounded-2xl p-2.5 border border-tealbrand-200">
+            <span class="text-xs font-bold text-tealbrand-800">You</span>
+            <p class="font-game text-xl font-bold text-navy-900">${myCaughtIds.size} places</p>
+          </div>
+          <div class="bg-coral-50 rounded-2xl p-2.5 border border-coral-200">
+            <span class="text-xs font-bold text-coral-600">${friend.name}</span>
+            <p class="font-game text-xl font-bold text-navy-900">${friend.caughtIds.length} places</p>
+          </div>
+        </div>
+        <p class="text-xs font-extrabold uppercase text-slate-500 mb-2">Places ${friend.name} has that you still need:</p>
+        <div class="space-y-2 max-h-56 overflow-y-auto">
+          ${friendHasThatINeed.length === 0 ? `<p class="text-xs text-emerald-700 font-bold">You already have every place ${friend.name} has caught!</p>` :
+            friendHasThatINeed.map(p => `
+              <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 flex items-center justify-between">
+                <div>
+                  <p class="text-xs font-bold text-navy-900">${p.name}</p>
+                  <span class="text-[10px] text-slate-500">${p.district} · +${p.points} pts</span>
+                </div>
+                <button onclick="closeUtilityModal(); walkToPlace('${p.id}'); switchTab('map');" class="px-2.5 py-1 rounded-lg bg-tealbrand-600 text-white text-[11px] font-bold">
+                  Target Pin
+                </button>
+              </div>
+            `).join('')
+          }
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function openProfileModal() {
+      playTone('tap');
+      const lvl = getLevelInfo(STATE.user.verifiedPoints);
+      const modal = document.getElementById('utility-modal');
+      const content = document.getElementById('utility-modal-content');
+
+      content.innerHTML = `
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-game text-lg font-bold text-navy-900">Explorer Profile</h3>
+          <button onclick="closeUtilityModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button>
+        </div>
+
+        <div class="bg-tealbrand-50 border-2 border-tealbrand-200 rounded-2xl p-3 flex items-center gap-3">
+          <div class="w-14 h-14 rounded-2xl bg-tealbrand-600 text-white flex items-center justify-center text-3xl border-2 border-navy-900">${STATE.user.avatar}</div>
+          <div class="flex-1">
+            <div class="flex items-center gap-1.5">
+              <h4 class="font-extrabold text-sm text-navy-900">${STATE.user.username}</h4>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-200 text-amber-900">${STATE.user.division}</span>
+            </div>
+            <p class="text-xs font-bold text-tealbrand-700 mt-0.5">Lv.${lvl.level} ${lvl.title} · ${STATE.user.verifiedPoints} Verified pts</p>
+            <div class="w-full h-2 bg-white rounded-full overflow-hidden mt-1.5">
+              <div class="h-full bg-tealbrand-600" style="width: ${lvl.pct}%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 mt-3 text-center">
+          <div class="bg-slate-50 p-2 rounded-xl border border-slate-200">
+            <span class="text-[10px] font-bold text-slate-500">Streak</span>
+            <p class="font-game font-bold text-base text-coral-600">🔥 ${STATE.user.streak}d</p>
+          </div>
+          <div class="bg-slate-50 p-2 rounded-xl border border-slate-200">
+            <span class="text-[10px] font-bold text-slate-500">Caught</span>
+            <p class="font-game font-bold text-base text-navy-900">${PLACES.filter(p => p.caught).length}/${PLACES.length}</p>
+          </div>
+          <div class="bg-slate-50 p-2 rounded-xl border border-slate-200">
+            <span class="text-[10px] font-bold text-slate-500">Pending</span>
+            <p class="font-game font-bold text-base text-amber-600">${STATE.user.pendingPoints} pts</p>
+          </div>
+        </div>
+
+        <!-- Badges (Page 9) -->
+        <div class="mt-3">
+          <p class="text-[11px] font-extrabold uppercase text-slate-500 mb-1.5">Earned Badges</p>
+          <div class="flex flex-wrap gap-1.5">
+            ${STATE.user.badges.map(b => `<span class="text-[11px] font-bold px-2.5 py-1 rounded-xl bg-amber-100 text-amber-900 border border-amber-300">🏅 ${b}</span>`).join('')}
+          </div>
+        </div>
+
+        <!-- Guest vs Full Account Info (Page 8) -->
+        <div class="mt-3 bg-slate-50 rounded-2xl p-3 border border-slate-200 text-xs">
+          <p class="font-bold text-navy-900">Account Mode: <span class="text-tealbrand-700">${STATE.user.isGuest ? 'Guest (Local Only)' : 'Full Synced Account'}</span></p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Privacy: Friends see verified catches only — exact live GPS is never shared.</p>
+          <button onclick="STATE.user.isGuest = !STATE.user.isGuest; openProfileModal();" class="mt-2 w-full py-2 rounded-xl bg-white border border-slate-300 font-bold text-xs">
+            Switch to ${STATE.user.isGuest ? 'Full Account' : 'Guest Mode Preview'}
+          </button>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function openAddDataModal() {
+      // Showcases Page 5 & 13: "Open-ended by design: adding a new type needs only 4 things in data, no app rewrite"
+      playTone('tap');
+      const modal = document.getElementById('utility-modal');
+      const content = document.getElementById('utility-modal-content');
+      content.innerHTML = `
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="font-game text-lg font-bold text-navy-900">+ Add Place Type &amp; Target</h3>
+          <button onclick="closeUtilityModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button>
+        </div>
+        <p class="text-[11px] text-slate-600 mb-3">
+          Per Page 5 of the design doc, new place types &amp; locations are added via data rows without rewriting code—automatically appearing on the Map &amp; PlaceDex!
+        </p>
+
+        <form onsubmit="submitCustomPlace(event)" class="space-y-2.5 text-xs">
+          <div>
+            <label class="font-bold text-navy-800 block mb-1">1. Place Name</label>
+            <input id="new-place-name" required value="Tuen Mun Pier Lighthouse" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="font-bold text-navy-800 block mb-1">2. Type Name &amp; Icon</label>
+              <input id="new-type-name" required value="Lighthouse" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+            </div>
+            <div>
+              <label class="font-bold text-navy-800 block mb-1">Emoji Icon</label>
+              <input id="new-type-icon" required value="🗼" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold text-center" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="font-bold text-navy-800 block mb-1">District</label>
+              <select id="new-place-district" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white">
+                <option value="New Territories">New Territories</option>
+                <option value="Central & Western">Central &amp; Western</option>
+                <option value="Yau Tsim Mong">Yau Tsim Mong</option>
+                <option value="Wan Chai">Wan Chai</option>
+                <option value="Southern">Southern</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-bold text-navy-800 block mb-1">Rarity Tier</label>
+              <select id="new-place-rarity" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white">
+                <option value="Rare">Rare (3 pts)</option>
+                <option value="Common">Common (1 pt)</option>
+                <option value="Uncommon">Uncommon (2 pts)</option>
+                <option value="Epic">Epic (5 pts)</option>
+                <option value="Legendary">Legendary (10 pts)</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="font-bold text-navy-800 block mb-1">3. What to Photograph (AI Check)</label>
+            <input id="new-place-prompt" required value="Capture the red-and-white lighthouse tower & breakwater." class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-tealbrand-600 hover:bg-tealbrand-700 text-white font-extrabold text-xs shadow game-btn">
+            ✨ Add to Map &amp; PlaceDex
+          </button>
+        </form>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function submitCustomPlace(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-place-name').value.trim();
+      const typeName = document.getElementById('new-type-name').value.trim();
+      const icon = document.getElementById('new-type-icon').value.trim() || '📍';
+      const district = document.getElementById('new-place-district').value;
+      const rarity = document.getElementById('new-place-rarity').value;
+      const prompt = document.getElementById('new-place-prompt').value.trim();
+
+      const typeId = typeName.toLowerCase().replace(/\s+/g, '-');
+      if (!PLACE_TYPES[typeId]) {
+        PLACE_TYPES[typeId] = {
+          id: typeId,
+          name: typeName,
+          icon,
+          color: '#0D9488',
+          prompt,
+          checks: ['Label', 'Similarity']
+        };
+      }
+
+      const pts = RARITY_CONFIG[rarity]?.pts || 3;
+      const newPlace = {
+        id: 'custom-' + Date.now(),
+        name,
+        type: typeId,
+        district,
+        x: 16, y: 24, // Tuen Mun waterfront on the map!
+        lat: 22.3712, lng: 113.9660,
+        radius: 110,
+        rarity,
+        points: pts,
+        prompt,
+        fact: `Custom ${typeName} target added dynamically via data configuration!`,
+        svgKey: 'custom',
+        caught: false,
+        pending: false,
+        firstVisitor: true
+      };
+
+      PLACES.push(newPlace);
+      playTone('success');
+      closeUtilityModal();
+      showToast(`Added "${name}" (${typeName}) to Map & PlaceDex!`, 'emerald');
+      renderMainViewport();
+    }
+
+    function openIntroModal() {
+      playTone('tap');
+      const modal = document.getElementById('utility-modal');
+      const content = document.getElementById('utility-modal-content');
+      content.innerHTML = `
+        <div class="text-center">
+          <div class="w-20 h-20 mx-auto rounded-3xl bg-coral-500 border-4 border-navy-900 flex items-center justify-center shadow-md mb-3">
+            <svg viewBox="0 0 64 64" class="w-16 h-16">
+              <path d="M32 10 C20 10 13 19 13 30 C13 42 32 56 32 56 C32 56 51 42 51 30 C51 19 44 10 32 10 Z" fill="#14B8A6" stroke="#0F172A" stroke-width="3.2"/>
+              <path d="M21 44 C26 50 32 56 32 56 C32 56 38 50 43 44 C38 42 26 42 21 44 Z" fill="#F96A56"/>
+              <ellipse cx="32" cy="12" rx="14" ry="4" fill="#E6D29C" stroke="#0F172A" stroke-width="2.5"/>
+              <path d="M22 12 C22 6 42 6 42 12" fill="#E6D29C" stroke="#0F172A" stroke-width="2.5"/>
+              <circle cx="32" cy="10" r="3" fill="#F96A56" stroke="#0F172A" stroke-width="1.5"/>
+              <circle cx="25" cy="29" r="2.5" fill="#0F172A"/>
+              <circle cx="39" cy="29" r="2.5" fill="#0F172A"/>
+              <path d="M29 33 Q32 36 35 33" fill="none" stroke="#0F172A" stroke-width="2.3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h2 class="font-game text-2xl font-bold text-navy-900">PLACES HUNT</h2>
+          <p class="text-xs font-bold text-tealbrand-700">Go to a real place. Prove you were there. Collect it.</p>
+          <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+            GPS puts you inside the target circle (50m–150m), and an in-app AI photo check (OCR + Similarity + pHash) proves the visit. Fill your PlaceDex, earn points, and race friends in weekly leagues!
+          </p>
+          <div class="mt-3 bg-tealbrand-50 rounded-2xl p-3 text-left text-[11px] space-y-1 border border-tealbrand-200">
+            <p class="font-extrabold text-tealbrand-900">How to try this interactive demo:</p>
+            <p>1. Tap anywhere on the <b>Hong Kong Map</b> (or tap <b>Walk Here</b>) to move inside a place's circle.</p>
+            <p>2. Tap the centre coral <b>Check In</b> camera button.</p>
+            <p>3. Test <b>Clear (90%+)</b>, <b>Dim (50-89% Pending)</b>, or <b>Fake (&lt;50% Reject)</b> AI checks!</p>
+          </div>
+          <button onclick="closeUtilityModal()" class="mt-4 w-full py-3 rounded-2xl bg-coral-500 text-white font-extrabold text-sm border-2 border-navy-900 shadow game-btn">
+            Start Hunting!
+          </button>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function closeUtilityModal() {
+      document.getElementById('utility-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 13. MAIN RENDER CONTROLLER & INITIALIZATION
+    // =========================================================================
+    function renderMainViewport() {
+      const viewport = document.getElementById('main-viewport');
+      if (STATE.activeTab === 'map') {
+        viewport.innerHTML = renderMapView();
+      } else if (STATE.activeTab === 'nearby') {
+        viewport.innerHTML = renderNearbyView();
+      } else if (STATE.activeTab === 'checkin') {
+        viewport.innerHTML = renderCheckInView();
+      } else if (STATE.activeTab === 'placedex') {
+        viewport.innerHTML = renderPlaceDexView();
+      } else if (STATE.activeTab === 'ranks') {
+        viewport.innerHTML = renderRanksView();
+      }
+    }
+
+    window.onload = function () {
+      updateHeaderAndNav();
+      renderMainViewport();
+    };
+  </script>
+</body>
+</html>
